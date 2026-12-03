@@ -1,0 +1,8 @@
+CodeWise AI | 23–29 Kasım 2026 haftalık ilerleme notu
+Muhammet Mustafa Çalış | Modül C | F2, 5. proje haftası
+“23–29 Kasım · Modül C”
+
+Bu hafta analiz durumu ekranında sırada, çalışıyor, tamamlandı ve başarısız durumlarının önizlemesini hazırladım. Örnek bir ZIP’in kaydedilmiş analiz sonucunu rapor tablosunda gösterdim. Kullanıcı artık dosya seçebiliyor, yalnızca uyarılı metotları listeleyebiliyor ve filtreleri temizleyebiliyor. Eşleşme kalmadığında ekran bunu açıklıyor. Projeler sayfasının koyu lacivert ve mor tasarımını kişisel GitHub dalıma kaydettim. Son sürümde 26 otomatik test geçti ve üretim derlemesi tamamlandı. Gelecek hafta ekiple analiz kimliğini ve .NET yanıt biçimini teyit edip servisler hazır olduğunda bir ZIP’i arayüzden yükleyerek ona ait raporu görmeyi hedefliyorum.
+
+Çalışma kaydı
+https://github.com/mmcalis/CodeWiseAI-Frontend/commit/10dcaff004ab30038d815ec18617dd6fffeed1e7
