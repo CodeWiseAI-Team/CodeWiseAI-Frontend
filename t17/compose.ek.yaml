@@ -1,0 +1,14 @@
+# Ana dosya API klasöründedir. Yollar o klasöre göredir.
+services:
+  api:
+    environment:
+      CodeAnalysis__BaseUrl: "http://cw-analiz:8000"
+  cw-analiz:
+    build:
+      context: "../analiz"
+      dockerfile: "../web/t17/analiz.Dockerfile"
+    networks: ["default"]
+  cw-web:
+    build:
+      context: "../web"
+    ports: ["127.0.0.1:8098:80"]
