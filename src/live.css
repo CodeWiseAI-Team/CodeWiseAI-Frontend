@@ -1,0 +1,18 @@
+.live-auth { display: grid; min-height: 100vh; place-items: center; padding: 20px; }
+.live-auth .panel { width: min(100%, 440px); padding: clamp(20px, 4vw, 36px); }
+.live-auth h1 { font-size: 26px; margin: 12px 0; }
+.live-auth p, .live .muted { color: var(--ikincil-metin); line-height: 1.55; }
+.live-auth .error, .live .error { color: #ffb4c0; }
+.live-tag { color: var(--baglanti); font-weight: 750; letter-spacing: .13em; font-size: 12px; }
+.live-link { display: inline-block; margin-top: 20px; color: var(--baglanti); }
+.live, .live-auth { overflow-wrap: anywhere; }
+.live-stack { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); }
+.live-row, .live-between { display: flex; gap: 14px; align-items: end; flex-wrap: wrap; }
+.live-between { justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.live-between h2, .live .live-between h2 { margin: 0; }
+.live-row label, .live-auth label { display: grid; gap: 7px; flex: 1 1 230px; min-width: 0; }
+.live-row input, .live-auth input { width: 100%; }
+.live .top-status { max-width: 100%; white-space: normal; }
+.live .baslik-islemleri { min-width: 0; }
+.live .project-card .primary { align-self: start; margin-top: auto; }
+.live .sidebar .nav-link { white-space: normal; }

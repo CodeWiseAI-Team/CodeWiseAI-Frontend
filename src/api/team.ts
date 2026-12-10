@@ -1,0 +1,91 @@
+// React -> aynı adresteki /cw-api -> Zehra'nın .NET API'si.
+// API anahtarı veya parola tarayıcı deposuna yazılmaz.
+export class SessionExpired extends Error {}
+
+export function messageOf(error: unknown) {
+  return error instanceof Error ? error.message : 'İşlem tamamlanamadı. Yeniden dene.';
+}
+
+export function record(value: unknown): Record<string, unknown> {
+  if (!value || typeof value !== 'object' || Array.isArray(value))
+    throw new Error('Sunucunun gönderdiği kayıt okunamadı.');
+  return value as Record<string, unknown>;
+}
+
+export function id(value: unknown) {
+  if (typeof value !== 'string' ||
+      !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value))
+    throw new Error('Beklenen kayıt kimliği bulunamadı.');
+  return value.toLowerCase();
+}
+
+export function field(value: unknown) {
+  if (typeof value !== 'string') throw new Error('Kayıtta beklenen bir metin alanı eksik.');
+  return value;
+}
+
+function json(data: object): RequestInit {
+  return { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) };
+}
+
+export async function request(path: string, token?: string, options: RequestInit = {}): Promise<unknown> {
+  const headers = new Headers(options.headers);
+  headers.set('Accept', 'application/json');
+  if (token) headers.set('Authorization', 'Bearer ' + token);
+
+  let response: Response;
+  try {
+    response = await fetch('/cw-api' + path, {
+      ...options, headers, cache: 'no-store', redirect: 'error',
+    });
+  } catch (err) {
+    if (options.signal?.aborted) throw err;
+    throw new Error('Bağlantı kurulamadı. Docker ve .NET servisini kontrol et.');
+  }
+
+  if (response.status === 401 && token)
+    throw new SessionExpired('Oturum geçersiz veya süresi doldu. Yeniden giriş yap.');
+  if (!response.ok) {
+    const hints: Record<number, string> = {
+      400: 'İstek tamamlanamadı. Girdiyi kontrol et. ZIP gönderdiysen analiz geçmişine de bak.',
+      401: 'E-posta veya şifre hatalı.',
+      403: 'Bu işlem için yetkin yok.',
+      404: 'Kayıt veya servis yolu bulunamadı. Listeyi yenile.',
+      413: 'Dosya boyutu izin verilen sınırı aşıyor.',
+      502: 'Arayüz API’ye ulaşamadı. Servislerin durumunu kontrol et.',
+      504: 'Yanıt gecikti. Yeniden yüklemeden önce geçmişi kontrol et.',
+    };
+    throw new Error((hints[response.status] || 'Servis isteği tamamlayamadı.') + ' (HTTP ' + response.status + ')');
+  }
+  try {
+    return await response.json();
+  } catch {
+    throw new Error('API geçerli JSON döndürmedi. Arayüzün .NET yönlendirmesini kontrol et.');
+  }
+}
+
+export async function login(email: string, password: string) {
+  const result = record(await request('/auth/login', undefined, json({ email: email.trim(), password })));
+  // Bu serviste yanlış parola için de HTTP 200 dönebilir.
+  if (typeof result.accessToken !== 'string' || !result.accessToken.trim())
+    throw new Error('Giriş açılamadı. E-posta ve şifreni kontrol et.');
+  return { token: result.accessToken.trim(), email: email.trim() };
+}
+
+export type Project = { projectId: string; projectName: string; createdAt: string };
+
+export async function projects(token: string, signal?: AbortSignal): Promise<Project[]> {
+  const rows = await request('/projects', token, { signal });
+  if (!Array.isArray(rows)) throw new Error('Proje listesi okunamadı.');
+  return rows.map(item => {
+    const row = record(item);
+    return { projectId: id(row.projectId), projectName: field(row.projectName), createdAt: field(row.createdAt) };
+  });
+}
+
+export async function createProject(token: string, name: string) {
+  const projectName = name.trim();
+  if (!projectName) throw new Error('Proje adını yaz.');
+  // POST /projects doğrudan yeni projenin GUID değerini döndürüyor.
+  return id(await request('/projects', token, json({ projectName })));
+}

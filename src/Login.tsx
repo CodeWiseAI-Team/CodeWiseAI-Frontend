@@ -100,6 +100,7 @@ export default function Login({ onDemoLogin }: LoginProps) {
           Bu ekran gerçek kimlik doğrulaması yapmaz.
           Yalnızca test bilgileri kullanın.
         </p>
+        <a className="live-link" href="/">Proje hesabıyla girişe dön</a>
       </section>
     </main>
   );
