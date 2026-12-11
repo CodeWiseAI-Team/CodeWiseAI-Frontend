@@ -1,8 +1,5 @@
-/**
- * Alihan'ın CodeRiskAI backend/analyzer.py dosyasından doğrulanmış
- * MEVCUT /api/analyze JSON biçimi. Şu an .NET üzerinden kullanılmıyor.
- * ÖNEMLİ: Henüz riskScore veya ML olasılığı döndürmüyor.
- */
+// Python ölçümleri .NET yanıtındaki analysisResult alanından okunur.
+// Bazı sürümler ve diller puan döndürmez. Eksik puan sıfır anlamına gelmez.
 export interface AnalyzerMethod {
   file: string;
   language: string; // örnek: "java", "py", "js", "cs"
@@ -13,6 +10,7 @@ export interface AnalyzerMethod {
   cyclomatic_complexity: number;
   complexity_warning: boolean;
   long_method_warning: boolean;
+  ml_risk_score?: number | null;
 }
 export interface AnalyzerFile {
   file: string;
@@ -39,3 +37,10 @@ export interface AnalyzerResponse {
     languages: Record<string, number>;
   };
 }
+
+// Tablo canlı rapordan da kaydedilmiş örnekten de aynı alanları kullanır.
+export type TableData = {
+  files: Pick<AnalyzerFile, 'file' | 'error'>[];
+  methods: Pick<AnalyzerMethod, 'file' | 'language' | 'method' | 'start_line' | 'end_line' |
+    'cyclomatic_complexity' | 'complexity_warning' | 'long_method_warning' | 'ml_risk_score'>[];
+};

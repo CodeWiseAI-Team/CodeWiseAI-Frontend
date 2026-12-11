@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { createProject, login, messageOf, projects, SessionExpired } from './api/team';
+import ProjectAnalysis from './ProjectAnalysis';
 import type { Project } from './api/team';
 
 type Session = Awaited<ReturnType<typeof login>>;
@@ -40,7 +41,7 @@ function SignIn({ notice, onLogin }: { notice: string; onLogin: (s: Session) => 
 
 type Access = { token: string; onExpired: (reason: string) => void };
 
-function ProjectList({ token, onExpired }: Access) {
+function ProjectList({ token, onExpired, onOpen }: Access & { onOpen: (p: Project) => void }) {
   const [rows, setRows] = useState<Project[] | null>(null);
   const [revision, setRevision] = useState(0);
   const [name, setName] = useState('');
@@ -102,6 +103,7 @@ function ProjectList({ token, onExpired }: Access) {
         {rows?.map(p => <article className="project-card" key={p.projectId}>
           <h3>{p.projectName || 'İsimsiz proje'}</h3>
           <p>{new Date(p.createdAt).toLocaleString('tr-TR')} · {p.projectId.slice(0, 8)}</p>
+          <button className="primary" disabled={saving} onClick={() => onOpen(p)}>Analizleri aç</button>
         </article>)}
       </div>
     </section>
@@ -111,7 +113,9 @@ function ProjectList({ token, onExpired }: Access) {
 export default function LiveApp() {
   const [session, setSession] = useState<Session | null>(null);
   const [notice, setNotice] = useState('');
+  const [selected, select] = useState<Project | null>(null);
   const expire = useCallback((reason: string) => {
+    select(null);
     setSession(null);
     setNotice(reason);
   }, []);
@@ -120,16 +124,24 @@ export default function LiveApp() {
     <aside className="sidebar">
       <div className="brand"><div className="brand-icon">&lt;/&gt;</div><strong>CodeWise <em>AI</em></strong></div>
       <span className="sidebar-caption">ÇALIŞMA ALANI</span>
-      <nav aria-label="Proje menüsü"><span className="nav-link active">Projeler</span></nav>
+      <nav aria-label="Proje menüsü">
+        {selected ? <button className="nav-link" onClick={() => select(null)}>← Tüm projeler</button>
+          : <span className="nav-link active">Projeler</span>}
+        {selected && <span className="nav-link active">Analizler</span>}
+      </nav>
     </aside>
     <main className="content">
       <header className="topbar">
-        <h1>Projeler</h1>
+        <h1>{selected ? selected.projectName || 'İsimsiz proje' : 'Projeler'}</h1>
         <div className="baslik-islemleri"><span className="top-status">.NET · {session.email}</span>
-          <button className="ghost" onClick={() => setSession(null)}>Çıkış yap</button>
+          <button className="ghost" onClick={() => expire('')}>Çıkış yap</button>
         </div>
       </header>
-      <div className="page-body"><ProjectList token={session.token} onExpired={expire} /></div>
+      <div className="page-body">
+        {selected
+          ? <ProjectAnalysis key={selected.projectId} projectId={selected.projectId} token={session.token} onExpired={expire} />
+          : <ProjectList token={session.token} onExpired={expire} onOpen={select} />}
+      </div>
     </main>
   </div>;
 }
