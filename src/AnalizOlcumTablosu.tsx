@@ -1,7 +1,12 @@
 import { useState } from 'react';
 import type { TableData } from './api/analyzerTypes';
 
-export default function AnalizOlcumTablosu({ data }: { data: TableData }) {
+type Props = {
+  data: TableData;
+  onAsk?: (method: TableData['methods'][number]) => void;
+};
+
+export default function AnalizOlcumTablosu({ data, onAsk }: Props) {
   const [dosya, setDosya] = useState('');
   const [yalnizUyarili, setYalnizUyarili] = useState(false);
   const [dil, setDil] = useState('');
@@ -78,6 +83,7 @@ export default function AnalizOlcumTablosu({ data }: { data: TableData }) {
                 <th scope="col">Karmaşıklık</th>
                 {puanVar && <th scope="col">Model puanı / 100</th>}
                 <th scope="col">Uyarı</th>
+                {onAsk && <th scope="col">Asistan</th>}
               </tr>
             </thead>
             <tbody>
@@ -92,6 +98,10 @@ export default function AnalizOlcumTablosu({ data }: { data: TableData }) {
                     metot.complexity_warning && 'Karmaşık metot',
                     metot.long_method_warning && 'Uzun metot',
                   ].filter(Boolean).join(' · ') || 'Uyarı yok'}</td>
+                  {onAsk && <td>
+                    <button type="button" className="text-button" onClick={() => onAsk(metot)}
+                      aria-label={metot.method + ' için asistana sor'}>Asistana sor</button>
+                  </td>}
                 </tr>
               ))}
             </tbody>

@@ -3,6 +3,9 @@ import type { FormEvent } from 'react';
 import { detail, history, upload, zipError } from './api/analysis';
 import type { Entry, Result } from './api/analysis';
 import { SessionExpired, messageOf } from './api/team';
+import ProjectChat from './ProjectChat';
+import type { TableData } from './api/analyzerTypes';
+import { latestComplete } from './api/chat';
 import AnalizOlcumTablosu from './AnalizOlcumTablosu';
 
 type Props = { projectId: string; token: string; onExpired: (reason: string) => void };
@@ -18,7 +21,9 @@ function statusText(status: string) {
   }
 }
 
-function Report({ value }: { value: Result }) {
+type Method = TableData['methods'][number];
+
+function Report({ value, onAsk }: { value: Result; onAsk?: (method?: Method) => void }) {
   const { data, file, analysisId, status, problem } = value;
   const scored = data?.methods.filter(m => m.ml_risk_score != null).length ?? 0;
   const unread = data?.files.filter(f => f.error).length ?? 0;
@@ -31,6 +36,11 @@ function Report({ value }: { value: Result }) {
       {!data && !problem && (status.toLowerCase() === 'failed'
         ? <p role="alert" className="error">Bu analiz başarısız oldu. ZIP içeriğini ve analiz servisini kontrol et.</p>
         : <p>Güncel durum için geçmişi yenileyip aynı kaydı tekrar aç.</p>)}
+      {data && onAsk && <button className="primary" type="button"
+        onClick={() => onAsk()}>Proje asistanını aç</button>}
+      {data && !onAsk && <p className="muted">
+        Sohbet için geçmişi yenileyip son tamamlanan analizi aç.
+      </p>}
       {data && <>
         <p><strong>{data.files.length} dosya · {data.methods.length} metot</strong></p>
         {unread > 0 && <p className="error" role="alert">{unread} dosya okunamadı. Ölçümler eksik olabilir.</p>}
@@ -39,7 +49,7 @@ function Report({ value }: { value: Result }) {
           : 'Bu kayıtta model puanı yok. Karmaşıklık, metottaki karar yollarını ölçer.'}</p>
       </>}
     </section>
-    {data && <AnalizOlcumTablosu data={data} />}
+    {data && <AnalizOlcumTablosu data={data} onAsk={onAsk} />}
   </>;
 }
 
@@ -50,6 +60,7 @@ export default function ProjectAnalysis({ token, projectId, onExpired }: Props) 
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
+  const [chat, setChat] = useState<{ method?: Method } | null>(null);
   const [result, setResult] = useState<Result | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const mounted = useRef(false);
@@ -104,6 +115,9 @@ export default function ProjectAnalysis({ token, projectId, onExpired }: Props) 
     if (file) void run(file.name + ' gönderiliyor. Analiz sonucu bekleniyor…', () => upload(token, projectId, file), true);
   }
 
+  const latest = latestComplete(rows ?? []);
+  const canAsk = latest && result?.data && result.analysisId === latest.analysisId;
+
   return <div className="live-stack">
     <form className="panel" onSubmit={send}>
       <h2>Yeni analiz</h2>
@@ -125,7 +139,10 @@ export default function ProjectAnalysis({ token, projectId, onExpired }: Props) 
     </form>
     {busy && <p className="notice" role="status">{busy}</p>}
     {error && <p className="error" role="alert">{error}</p>}
-    {result && <Report key={result.analysisId} value={result} />}
+    {result && <Report key={result.analysisId} value={result}
+      onAsk={canAsk ? method => setChat({ method }) : undefined} />}
+    {latest && canAsk && chat && <ProjectChat token={token} projectId={projectId}
+      analysis={latest} method={chat.method} onExpired={onExpired} onClose={() => setChat(null)} />}
     <section className="panel" aria-label="Analiz geçmişi">
       <div className="live-between">
         <h2>Analiz geçmişi</h2>
@@ -135,6 +152,7 @@ export default function ProjectAnalysis({ token, projectId, onExpired }: Props) 
       {listError && <p role="alert" className="error">Geçmiş alınamadı. {listError}</p>}
       {!rows && !listError && <p>Geçmiş yükleniyor…</p>}
       {rows?.length === 0 && <p>Bu projede henüz analiz yok.</p>}
+      {latest && <p className="muted">Asistanın kullandığı son rapor · {latest.originalFileName} · {latest.analysisId.slice(0, 8)}</p>}
       {rows?.map(r => <article className="live-entry" key={r.analysisId}>
         <div><strong>{r.originalFileName} · {statusText(r.status)}</strong>
           <p className="muted">{new Date(r.createdAt).toLocaleString('tr-TR')} · {r.analysisId.slice(0, 8)}</p></div>
