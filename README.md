@@ -1,3 +1,7 @@
+## Ortak API ile çalıştırma
+
+T17 kurulumunu kullananlar için [giriş, ZIP yükleme ve analiz geçmişi](t17/arayuz.md). Ortak kurulumda ana sayfa proje hesabıyla açılır. Örnek ekranlar girişteki demo bağlantısında korunur. Aşağıdaki başlangıç notları ilk prototipi anlatır.
+
 # CodeWise AI — Mustafa / Frontend Başlangıç Projesi
 
 Bu paket **hocanın ZIP'inin veya arkadaşların GitHub depolarının yerine geçmez**. Mustafa'nın Modül C (arayüz) geliştirmeye başlayabilmesi için bağımsız bir **React + TypeScript demo iskeletidir**.

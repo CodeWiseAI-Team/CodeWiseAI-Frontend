@@ -1,16 +1,25 @@
 import { useState } from 'react';
-import type { AnalyzerResponse } from './api/analyzerTypes';
+import type { TableData } from './api/analyzerTypes';
 
-export default function AnalizOlcumTablosu({ data }: { data: AnalyzerResponse }) {
+export default function AnalizOlcumTablosu({ data }: { data: TableData }) {
   const [dosya, setDosya] = useState('');
   const [yalnizUyarili, setYalnizUyarili] = useState(false);
+  const [dil, setDil] = useState('');
+  const [sira, setSira] = useState('');
+  const diller = Array.from(new Set(data.methods.map(m => m.language))).sort();
+  const puanVar = data.methods.some(m => m.ml_risk_score != null);
   const satirlar = data.methods.filter(metot => {
     const dosyaEslesiyor = dosya === '' || dosya === metot.file;
     const uyarisiVar = metot.complexity_warning || metot.long_method_warning;
-    return dosyaEslesiyor && (!yalnizUyarili || uyarisiVar);
+    return dosyaEslesiyor && (!dil || metot.language === dil) && (!yalnizUyarili || uyarisiVar);
   });
 
+  if (sira === 'karma') satirlar.sort((a, b) => b.cyclomatic_complexity - a.cyclomatic_complexity);
+  if (puanVar && sira === 'risk') satirlar.sort((a, b) => (b.ml_risk_score ?? -1) - (a.ml_risk_score ?? -1));
+
   function filtreleriTemizle() {
+    setDil('');
+    setSira('');
     setDosya('');
     setYalnizUyarili(false);
   }
@@ -31,6 +40,21 @@ export default function AnalizOlcumTablosu({ data }: { data: AnalyzerResponse })
             </select>
           </label>
           <label className="filter">
+            Dil filtresi
+            <select value={dil} onChange={e => setDil(e.target.value)}>
+              <option value="">Tüm diller</option>
+              {diller.map(d => <option key={d} value={d}>{d}</option>)}
+            </select>
+          </label>
+          <label className="filter">
+            Sıralama
+            <select value={sira} onChange={e => setSira(e.target.value)}>
+              <option value="">Dosya sırası</option>
+              <option value="karma">Karmaşıklık azalan</option>
+              {puanVar && <option value="risk">Model puanı azalan</option>}
+            </select>
+          </label>
+          <label className="filter">
             <input
               type="checkbox"
               checked={yalnizUyarili}
@@ -38,7 +62,7 @@ export default function AnalizOlcumTablosu({ data }: { data: AnalyzerResponse })
             />
             Yalnızca uyarılı metotlar
           </label>
-          <button type="button" className="ghost" disabled={!dosya && !yalnizUyarili} onClick={filtreleriTemizle}>
+          <button type="button" className="ghost" disabled={!dosya && !yalnizUyarili && !dil && !sira} onClick={filtreleriTemizle}>
             Filtreleri temizle
           </button>
         </div>
@@ -52,6 +76,7 @@ export default function AnalizOlcumTablosu({ data }: { data: AnalyzerResponse })
                 <th scope="col">Fonksiyon / metot</th>
                 <th scope="col">Satırlar</th>
                 <th scope="col">Karmaşıklık</th>
+                {puanVar && <th scope="col">Model puanı / 100</th>}
                 <th scope="col">Uyarı</th>
               </tr>
             </thead>
@@ -62,6 +87,7 @@ export default function AnalizOlcumTablosu({ data }: { data: AnalyzerResponse })
                   <td><code>{metot.method}</code></td>
                   <td>{metot.start_line}–{metot.end_line}</td>
                   <td>{metot.cyclomatic_complexity}</td>
+                  {puanVar && <td>{metot.ml_risk_score ?? '—'}</td>}
                   <td>{[
                     metot.complexity_warning && 'Karmaşık metot',
                     metot.long_method_warning && 'Uzun metot',

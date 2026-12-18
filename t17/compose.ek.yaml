@@ -9,6 +9,9 @@ services:
       dockerfile: "../web/t17/analiz.Dockerfile"
     networks: ["default"]
   cw-web:
+    depends_on: [api]
+    volumes:
+      - "../web/t17/web.conf:/etc/nginx/conf.d/default.conf:ro"
     build:
       context: "../web"
     ports: ["127.0.0.1:8098:80"]
