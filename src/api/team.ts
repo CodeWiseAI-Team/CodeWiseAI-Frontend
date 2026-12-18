@@ -24,13 +24,13 @@ export function field(value: unknown) {
   return value;
 }
 
-function json(data: object): RequestInit {
+export function json(data: object): RequestInit {
   return { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) };
 }
 
-export async function request(path: string, token?: string, options: RequestInit = {}): Promise<unknown> {
+export async function teamResponse(path: string, token?: string, options: RequestInit = {}): Promise<Response> {
   const headers = new Headers(options.headers);
-  headers.set('Accept', 'application/json');
+  if (!headers.has('Accept')) headers.set('Accept', 'application/json');
   if (token) headers.set('Authorization', 'Bearer ' + token);
 
   let response: Response;
@@ -57,6 +57,11 @@ export async function request(path: string, token?: string, options: RequestInit
     };
     throw new Error((hints[response.status] || 'Servis isteği tamamlayamadı.') + ' (HTTP ' + response.status + ')');
   }
+  return response;
+}
+
+export async function request(path: string, token?: string, options: RequestInit = {}): Promise<unknown> {
+  const response = await teamResponse(path, token, options);
   try {
     return await response.json();
   } catch {
