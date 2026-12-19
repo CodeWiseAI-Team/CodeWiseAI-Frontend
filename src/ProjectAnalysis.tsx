@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
-import type { FormEvent } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { detail, history, upload, zipError } from './api/analysis';
 import type { Entry, Result } from './api/analysis';
 import { SessionExpired, messageOf } from './api/team';
@@ -7,6 +6,11 @@ import ProjectChat from './ProjectChat';
 import type { TableData } from './api/analyzerTypes';
 import { latestComplete } from './api/chat';
 import AnalizOlcumTablosu from './AnalizOlcumTablosu';
+import './analysis-input.css';
+
+const PythonEditor = lazy(() => import('./PythonEditor').catch(() => ({
+  default: () => <p className="error" role="alert">Editör yüklenemedi. Sayfayı yenile veya ZIP yükle.</p>,
+})));
 
 type Props = { projectId: string; token: string; onExpired: (reason: string) => void };
 
@@ -58,6 +62,8 @@ export default function ProjectAnalysis({ token, projectId, onExpired }: Props) 
   const [version, setVersion] = useState(0);
   const [listError, setListError] = useState('');
   const [file, setFile] = useState<File | null>(null);
+  const [mode, setMode] = useState<'zip' | 'code'>('zip');
+  const [editorOpened, setEditorOpened] = useState(false);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [chat, setChat] = useState<{ method?: Method } | null>(null);
@@ -92,11 +98,9 @@ export default function ProjectAnalysis({ token, projectId, onExpired }: Props) 
     setError('');
     try {
       const value = await action();
-      if (mounted.current) {
-        setResult(value);
-        setFile(null);
-        if (input.current) input.current.value = '';
-      }
+      if (!mounted.current) return;
+      setResult(value);
+      return value;
     } catch (err) {
       if (!mounted.current) return;
       if (err instanceof SessionExpired) onExpired(err.message);
@@ -110,33 +114,78 @@ export default function ProjectAnalysis({ token, projectId, onExpired }: Props) 
     }
   }
 
-  function send(e: FormEvent) {
-    e.preventDefault();
-    if (file) void run(file.name + ' gönderiliyor. Analiz sonucu bekleniyor…', () => upload(token, projectId, file), true);
+  function send(archive: File) {
+    return run(archive.name + ' gönderiliyor. Analiz sonucu bekleniyor…',
+      () => upload(token, projectId, archive), true);
+  }
+
+  function changeMode(next: 'code' | 'zip') {
+    if (busy || mode === next) return;
+    if (next === 'code') setEditorOpened(true);
+    setMode(next);
+    setError('');
   }
 
   const latest = latestComplete(rows ?? []);
   const canAsk = latest && result?.data && result.analysisId === latest.analysisId;
 
   return <div className="live-stack">
-    <form className="panel" onSubmit={send}>
-      <h2>Yeni analiz</h2>
-      <p className="muted">Bu projeye her yükleme ayrı bir kayıt ekler. En fazla 50 MB büyüklüğünde bir ZIP seç.</p>
-      <div className="live-row">
-        <label>ZIP dosyası
-          <input type="file" ref={input} accept=".zip,application/zip" disabled={!!busy}
-            onChange={e => {
-              const chosen = e.target.files?.[0] ?? null;
-              const problem = chosen ? zipError(chosen) : '';
-              setResult(null);
-              setError(problem);
-              setFile(problem ? null : chosen);
-              if (problem) e.target.value = '';
-            }} />
-        </label>
-        <button className="primary" disabled={!!busy || !file}>Yükle ve analiz et</button>
+    <section className="panel analysis-input" aria-label="Yeni analiz">
+      <div className="live-between">
+        <h2>Yeni analiz</h2>
+        <div className="source-tabs" role="tablist" aria-label="Analiz kaynağı">
+          {(['zip', 'code'] as const).map(tab => (
+            <button key={tab} id={'source-' + tab} type="button" role="tab"
+              aria-selected={mode === tab} aria-controls={'panel-' + tab}
+              tabIndex={mode === tab ? 0 : -1} disabled={!!busy}
+              onClick={() => changeMode(tab)}
+              onKeyDown={e => {
+                if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+                e.preventDefault();
+                const next = e.key === 'Home' ? 'zip' : e.key === 'End' ? 'code' : tab === 'zip' ? 'code' : 'zip';
+                changeMode(next);
+                document.getElementById('source-' + next)?.focus();
+              }}>
+              <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <path d={tab === 'zip' ? 'M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6' : 'm7 7-5 5 5 5m10-10 5 5-5 5m-3-14-4 18'} />
+              </svg>
+              {tab === 'zip' ? 'ZIP yükle' : 'Kod yaz'}
+            </button>
+          ))}
+        </div>
       </div>
-    </form>
+      <form role="tabpanel" id="panel-zip" aria-labelledby="source-zip" hidden={mode !== 'zip'}
+        onSubmit={async e => {
+          e.preventDefault();
+          if (mode !== 'zip' || !file) return;
+          const uploaded = await send(file);
+          if (!uploaded) return;
+          setFile(null);
+          if (input.current) input.current.value = '';
+        }}>
+        <p className="muted">Bu projeye her yükleme ayrı bir kayıt ekler. En fazla 50 MB büyüklüğünde bir ZIP seç.</p>
+        <div className="live-row">
+          <label>ZIP dosyası
+            <input type="file" ref={input} accept=".zip,application/zip" disabled={!!busy}
+              onChange={e => {
+                const chosen = e.target.files?.[0] ?? null;
+                const problem = chosen ? zipError(chosen) : '';
+                setResult(null);
+                setError(problem);
+                setFile(problem ? null : chosen);
+                if (problem) e.target.value = '';
+              }} />
+          </label>
+          <button className="primary" disabled={!!busy || !file}>Yükle ve analiz et</button>
+        </div>
+      </form>
+      <div role="tabpanel" id="panel-code" aria-labelledby="source-code" hidden={mode !== 'code'}>
+        {editorOpened && <Suspense fallback={<p role="status">Editör açılıyor…</p>}>
+          <PythonEditor busy={!!busy} result={result} onSend={send} />
+        </Suspense>}
+      </div>
+    </section>
     {busy && <p className="notice" role="status">{busy}</p>}
     {error && <p className="error" role="alert">{error}</p>}
     {result && <Report key={result.analysisId} value={result}

@@ -1,0 +1,128 @@
+.analysis-input, .py-layout > * { min-width: 0; }
+.source-tabs, .source-tabs button, .py-toolbar, .py-tools, .py-actions, .py-status {
+  display: flex;
+  align-items: center;
+}
+.source-tabs {
+  gap: 3px;
+  padding: 4px;
+  background: var(--menu-zemini);
+  border: 1px solid var(--kenar);
+  border-radius: 11px;
+}
+.source-tabs button, .py-tools button {
+  padding: 9px 14px;
+  background: transparent;
+  color: var(--ikincil-metin);
+  font-size: 13px;
+  font-weight: 650;
+  border: 0;
+  border-radius: 7px;
+  gap: 8px;
+}
+.source-tabs button:hover, .py-tools button:hover:enabled {
+  color: var(--metin);
+  background: var(--ikincil-zemin);
+}
+.source-tabs [aria-selected="true"], .source-tabs [aria-selected="true"]:hover {
+  background: #3a2c62;
+  box-shadow: inset 0 0 0 1px #7560a8;
+  color: #f3edff;
+}
+.py-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(225px, 28%);
+  gap: 16px;
+}
+.py-file, .py-methods {
+  background: #101426;
+  border: 1px solid var(--kenar);
+  border-radius: 10px;
+}
+.py-file { overflow: hidden; }
+.py-file:focus-within { border-color: #a189ed; }
+.py-toolbar, .py-actions, .py-status {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+.py-toolbar {
+  padding: 8px 12px 8px 16px;
+  background: #191f36;
+  border-bottom: 1px solid var(--kenar);
+}
+.py-toolbar strong { font: bold 14px ui-monospace, Consolas, monospace; }
+.py-toolbar strong span { color: var(--baglanti); margin-right: 5px; }
+.py-tools { flex-wrap: wrap; }
+.py-tools button { font-size: 12px; padding: 6px 9px; }
+.py-editor .cm-editor {
+  background: #101426;
+  height: clamp(250px, 34vh, 365px);
+  font-size: 14px;
+  overflow-wrap: normal;
+}
+.py-editor .cm-editor.cm-focused { outline: none; }
+.py-editor .cm-editor .cm-scroller {
+  font-family: ui-monospace, Consolas, monospace;
+  line-height: 1.65;
+  overflow: auto;
+}
+.py-editor .cm-content { padding-block: 10px; }
+.py-editor .cm-editor .cm-gutters { background: #101426; color: #8996b6; border: none; }
+.py-editor .cm-editor .cm-lineNumbers .cm-gutterElement { min-width: 40px; padding-right: 10px; }
+.py-editor .cm-editor .cm-activeLine { background: #222544; }
+.py-editor .cm-editor .cm-placeholder { color: #a4afcb; }
+.py-editor .cm-editor .cm-cursor { border-color: #decbff; }
+.py-status { color: var(--ikincil-metin); font-size: 12px; border-top: 1px solid var(--kenar); padding: 8px 14px; }
+.py-status span:first-child { color: var(--baglanti); }
+.py-methods { overflow: auto; padding: 17px; max-height: calc(clamp(250px, 34vh, 365px) + 85px); }
+.py-methods h3 { font-size: 16px; }
+.py-methods p, .py-actions p {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ikincil-metin);
+  margin: 8px 0 0;
+}
+.py-methods p[role="status"] { color: #ffda94; }
+.py-method {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 8px;
+  border-radius: 7px;
+  padding: 12px;
+  text-align: left;
+  border: 1px solid var(--kenar);
+  width: 100%;
+  color: var(--metin);
+  background: var(--panel-zemini);
+  margin-top: 12px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.py-method:hover { border-color: var(--baglanti); }
+.py-method strong { font-family: ui-monospace, Consolas, monospace; }
+.py-method small { grid-column: 1 / -1; color: var(--ikincil-metin); font-size: 12px; }
+.py-method span { font-weight: 700; font-size: 12px; white-space: nowrap; }
+.py-method .low { color: #78dec5; }
+.py-method .medium { color: #ffd187; }
+.py-method .high { color: #ffadb9; }
+.py-method .missing { color: var(--ikincil-metin); }
+.py-actions { margin-top: 16px; }
+.py-actions p { margin: 0; }
+.py-actions kbd { margin-left: 10px; font: inherit; font-size: 11px; color: #f1eaff; }
+@media (max-width: 1024px) {
+  .py-layout { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .py-methods { max-height: 205px; padding: 12px; }
+  .py-methods h3 { font-size: 14px; }
+}
+@media (max-width: 650px) {
+  .analysis-input { padding: 16px; }
+  .source-tabs { width: 100%; }
+  .source-tabs button { flex: 1; justify-content: center; padding: 9px 4px; }
+  .py-tools button { padding: 6px; }
+  .py-toolbar { padding: 10px; }
+  .py-actions .primary { width: 100%; }
+  .py-actions kbd { display: none; }
+  .py-status { font-size: 11px; padding: 8px; }
+}
