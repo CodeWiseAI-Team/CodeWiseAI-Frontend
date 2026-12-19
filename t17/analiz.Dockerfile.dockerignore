@@ -4,6 +4,14 @@
 !backend/**
 !frontend/
 !frontend/**
+!src/
+!src/**
+!models/
+models/**
+!models/metot_risk_model.joblib
+!reports/
+reports/**
+!reports/*.csv
 **/.env
 **/.env.*
 **/__pycache__
