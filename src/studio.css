@@ -1,0 +1,163 @@
+.app-shell.studio {
+  --bar-height: 65px;
+  --gutter: clamp(16px, 1.5vw, 28px);
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1fr);
+  font-size: 14px;
+}
+.studio-nav {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  overflow-y: auto;
+  padding: 15px 12px;
+  background: var(--menu-zemini);
+  border-right: 1px solid #2b314b;
+}
+.studio-nav .brand { padding: 0 6px 20px; }
+.studio-nav .brand-icon { width: 34px; height: 34px; border-radius: 10px; }
+.studio-nav .brand strong { font-size: 17px; }
+.studio-nav button {
+  background: transparent;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+  color: #c6cee5;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 11px 10px;
+  border: 0;
+  border-radius: 9px;
+  margin-bottom: 3px;
+  gap: 10px;
+}
+.studio-nav svg { flex-shrink: 0; color: #aca9cf; }
+.studio-nav [aria-current="location"] {
+  color: #faf7ff;
+  background: #36295c;
+  box-shadow: inset 3px 0 #bda2ff;
+}
+.studio-nav [aria-current] svg, .studio-recent [aria-current] strong { color: #d4bdff; }
+.studio-nav button:hover:enabled { background: var(--ikincil-zemin); }
+.studio-kicker {
+  display: block;
+  margin: 18px 9px 10px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .12em;
+  color: #989fbe;
+  text-transform: uppercase;
+}
+.studio-count { margin-left: auto; font-size: 11px; background: #ffffff12; padding: 2px 7px; border-radius: 6px; }
+.studio-recent { border-top: 1px solid #2b314b; margin-top: 20px; }
+.studio-recent button { padding-block: 8px; font-weight: 400; }
+.studio-recent button span, .studio-main, .studio-work > *, .studio-assistant { min-width: 0; }
+.studio-recent strong, .studio-bar h1 { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.studio-recent strong { font-size: 12px; font-weight: 600; }
+.studio-recent small { display: block; margin-top: 4px; color: #98a5c7; font-size: 10.5px; }
+.studio-bar, .studio-bar > div, .studio-toggle { display: flex; align-items: center; gap: 10px; }
+.studio-bar {
+  height: var(--bar-height);
+  background: var(--sayfa-zemini);
+  border-bottom: 1px solid #2b314b;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  justify-content: space-between;
+  padding-inline: var(--gutter);
+}
+.studio-bar h1 { font-size: 20px; margin: 0; letter-spacing: -.03em; }
+.studio-bar > div { flex-shrink: 0; }
+.studio .studio-toggle { gap: 7px; padding-block: 8px; }
+.studio .studio-toggle[aria-pressed="true"] { background: #392c5c; border-color: #8065bc; }
+.studio-body { padding: var(--gutter); max-width: 1440px; margin-inline: auto; }
+.studio-body.split {
+  display: grid;
+  max-width: 1850px;
+  grid-template-columns: minmax(0, 1fr) clamp(342px, 29vw, 460px);
+  align-items: start;
+  gap: 16px;
+}
+.studio-body.full { max-width: 1020px; }
+.studio .live-stack { gap: 16px; }
+.studio-work[hidden], .studio-report:empty, .studio-assistant[hidden] { display: none; }
+.studio-assistant, .studio-work > * { scroll-margin-top: calc(var(--bar-height) + var(--gutter)); }
+.studio-assistant {
+  position: sticky;
+  top: calc(var(--bar-height) + var(--gutter));
+  height: calc(100dvh - var(--bar-height) - 2 * var(--gutter));
+  min-height: 500px;
+}
+.studio .panel { padding: 18px 20px; border-color: #323b57; }
+.studio .panel h2 { font-size: 18px; letter-spacing: -.03em; }
+.studio .panel h3 { font-size: 15px; }
+.studio .muted { font-size: 13px; }
+.studio .live-row input::file-selector-button {
+  padding: 9px 14px;
+  margin-right: 10px;
+  border-radius: 8px;
+  color: var(--metin);
+  border: 1px solid #605389;
+  background: #332954;
+  cursor: pointer;
+}
+.studio-summary .live-tag { display: block; margin-bottom: 8px; font-size: 10px; }
+.studio-summary h2 { margin-bottom: 5px; }
+.studio-summary p { margin: 5px 0 10px; }
+.studio-summary p:last-child { margin-bottom: 0; }
+.studio-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 16px 0 8px; }
+.studio-metrics div {
+  display: grid;
+  align-content: space-between;
+  padding: 11px 14px;
+  border-radius: 9px;
+  background: #151b30;
+  border: 1px solid #333b57;
+  gap: 5px;
+}
+.studio-metrics span { font-size: 12px; color: #bdc8e4; }
+.studio-metrics strong { font-size: 21px; font-variant-numeric: tabular-nums; }
+.studio-report th, .studio-report td { padding: 13px 10px; }
+.studio-report .rapor-filtreleri { gap: 10px 12px; }
+.studio-report .filter select { max-width: min(170px, 100%); }
+.studio-ask { padding: 9px 3px 2px; }
+@media (max-width: 1520px) {
+  .split .py-layout { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .split .py-methods { max-height: 190px; padding: 12px; }
+  .split .py-method-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+  .split .py-method { flex: 1 1 220px; margin: 0; }
+  .split .studio-ask { padding: 10px 6px; }
+}
+@media (max-width: 1199px) {
+  .app-shell.studio { grid-template-columns: 185px minmax(0, 1fr); }
+  .studio-nav { padding-inline: 8px; }
+  .studio .panel { padding: 15px; }
+}
+@media (max-width: 1050px) {
+  .studio-body.split { grid-template-columns: minmax(0, 1fr); }
+  .studio-assistant { position: static; grid-row: 1; }
+}
+@media (max-width: 860px) {
+  .app-shell.studio { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  .studio-nav { position: static; height: auto; padding: 12px 12px 5px; border: 0; }
+  .studio-nav .brand { padding: 0 3px 10px; }
+  .studio-nav .brand-icon { width: 28px; height: 28px; }
+  .studio-kicker, .studio-recent { display: none; }
+  .studio-nav nav { display: flex; overflow-x: auto; gap: 4px; padding: 4px; }
+  .studio-nav nav button { white-space: nowrap; width: auto; font-size: 12px; padding: 9px; }
+}
+@media (max-width: 620px) {
+  .app-shell.studio { --bar-height: 56px; --gutter: 10px; }
+  .studio .studio-bar h1 { font-size: 16px; }
+  .studio .studio-bar > div { gap: 5px; }
+  .studio-bar .ghost { padding: 8px; font-size: 11px; }
+  .studio-bar svg { display: none; }
+  .studio-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .studio .panel { padding: 13px; }
+  .studio .panel h2 { font-size: 16px; }
+  .studio .live-stack { gap: 12px; }
+}
+@media (max-height: 620px) {
+  .studio-assistant { position: static; }
+}

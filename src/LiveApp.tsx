@@ -85,7 +85,7 @@ function ProjectList({ token, onExpired, onOpen }: Access & { onOpen: (p: Projec
 
   return <div className="live-stack">
     <form className="panel live-row" onSubmit={create}>
-      <label>Yeni proje adı<input value={name} required disabled={saving || !rows}
+      <label>Yeni proje adı<input id="new-project" value={name} required disabled={saving || !rows}
         onChange={e => setName(e.target.value)} placeholder="Örn. Kargo denemesi" /></label>
       <button className="primary" disabled={!rows || !name.trim() || saving}>{saving ? 'Kaydediliyor…' : 'Proje oluştur'}</button>
     </form>
@@ -120,27 +120,27 @@ export default function LiveApp() {
     setNotice(reason);
   }, []);
   if (!session) return <SignIn notice={notice} onLogin={s => { setNotice(''); setSession(s); }} />;
+  if (selected) return <ProjectAnalysis key={selected.projectId} projectId={selected.projectId}
+    projectName={selected.projectName || 'İsimsiz proje'} token={session.token}
+    onExpired={expire} onBack={() => select(null)} />;
   return <div className="app-shell live">
     <aside className="sidebar">
       <div className="brand"><div className="brand-icon">&lt;/&gt;</div><strong>CodeWise <em>AI</em></strong></div>
       <span className="sidebar-caption">ÇALIŞMA ALANI</span>
       <nav aria-label="Proje menüsü">
-        {selected ? <button className="nav-link" onClick={() => select(null)}>← Tüm projeler</button>
-          : <span className="nav-link active">Projeler</span>}
-        {selected && <span className="nav-link active">Analizler</span>}
+        <span className="nav-link active">Projeler</span>
+        <button className="nav-link" onClick={() => document.getElementById('new-project')?.focus()}>+ Yeni proje</button>
       </nav>
     </aside>
     <main className="content">
       <header className="topbar">
-        <h1>{selected ? selected.projectName || 'İsimsiz proje' : 'Projeler'}</h1>
+        <h1>Projeler</h1>
         <div className="baslik-islemleri"><span className="top-status">.NET · {session.email}</span>
           <button className="ghost" onClick={() => expire('')}>Çıkış yap</button>
         </div>
       </header>
       <div className="page-body">
-        {selected
-          ? <ProjectAnalysis key={selected.projectId} projectId={selected.projectId} token={session.token} onExpired={expire} />
-          : <ProjectList token={session.token} onExpired={expire} onOpen={select} />}
+        <ProjectList token={session.token} onExpired={expire} onOpen={select} />
       </div>
     </main>
   </div>;

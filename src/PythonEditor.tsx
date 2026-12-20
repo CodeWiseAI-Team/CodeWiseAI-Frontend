@@ -7,12 +7,14 @@ import { EditorState } from '@codemirror/state';
 import { oneDark } from '@codemirror/theme-one-dark';
 import { EditorView, highlightActiveLine, keymap, lineNumbers, placeholder } from '@codemirror/view';
 import type { Result } from './api/analysis';
+import type { Method } from './api/chat';
 import { codeError, MAX_CODE, pythonArchive } from './pythonArchive';
 
 type Props = {
   busy: boolean;
   onSend: (file: File) => Promise<Result | undefined>;
   result: Result | null;
+  onAsk?: (method: Method) => void;
 };
 
 const sample = `def bolge_kodu(mesafe):
@@ -38,7 +40,7 @@ const sample = `def bolge_kodu(mesafe):
         return 10
     return 11`;
 
-export default function PythonEditor({ busy, onSend, result }: Props) {
+export default function PythonEditor({ busy, onSend, result, onAsk }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const editor = useRef<EditorView | null>(null);
   const picker = useRef<HTMLInputElement>(null);
@@ -165,14 +167,18 @@ export default function PythonEditor({ busy, onSend, result }: Props) {
             <p>Model puanı, inceleme önceliğini gösterir.</p>
             {matching.methods.map(m => {
               const score = m.ml_risk_score;
-              return <button type="button" className="py-method" key={m.method + ':' + m.start_line}
-                onClick={() => jump(m.start_line)}>
-                <strong>{m.method}</strong>
-                <span className={score == null ? 'missing' : score >= 80 ? 'high' : score >= 50 ? 'medium' : 'low'}>
-                  {score == null ? 'Puan yok' : score + ' / 100'}
-                </span>
-                <small>Satır {m.start_line}–{m.end_line} · Karmaşıklık {m.cyclomatic_complexity}</small>
-              </button>;
+              return <div className="py-method-row" key={m.method + ':' + m.start_line}>
+                <button type="button" className="py-method"
+                  onClick={() => jump(m.start_line)}>
+                  <strong>{m.method}</strong>
+                  <span className={score == null ? 'missing' : score >= 80 ? 'high' : score >= 50 ? 'medium' : 'low'}>
+                    {score == null ? 'Puan yok' : score + ' / 100'}
+                  </span>
+                  <small>Satır {m.start_line}–{m.end_line} · Karmaşıklık {m.cyclomatic_complexity}</small>
+                </button>
+                {onAsk && <button className="text-button studio-ask" type="button"
+                  aria-label={m.method + ' için editörden sor'} onClick={() => onAsk(m)}>Asistana sor →</button>}
+              </div>;
             })}
           </>}
       </section>

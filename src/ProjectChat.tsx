@@ -4,6 +4,7 @@ import { ask, checkReport, messages, newSession, questionText, sessions } from '
 import type { ChatMessage, ChatSession, Method } from './api/chat';
 import type { Entry } from './api/analysis';
 import { messageOf, SessionExpired } from './api/team';
+import { Icon } from './StudioNav';
 import './project-chat.css';
 
 type Props = {
@@ -13,10 +14,42 @@ type Props = {
   method?: Method;
   onExpired: (message: string) => void;
   onClose: () => void;
+  expanded: boolean;
+  onExpand: () => void;
+  onClearMethod: () => void;
 };
 
-export default function ProjectChat({ token, projectId, analysis, method, onExpired, onClose }: Props) {
-  const dialog = useRef<HTMLDialogElement>(null);
+function CodeBlock({ source }: { source: string }) {
+  const [copied, setCopied] = useState('');
+  const line = source.indexOf('\n');
+  const hasLanguage = line >= 0 && /^[a-zA-Z0-9.+#_-]{0,24}$/.test(source.slice(0, line).trim());
+  const code = hasLanguage ? source.slice(line + 1) : source;
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopied('Kopyalandı');
+    } catch {
+      setCopied('Kodu seçip kopyala');
+    }
+  }
+  return <div className="chat-code">
+    <div><span>{(hasLanguage && source.slice(0, line)) || 'Kod'}</span>
+      <button type="button" className="text-button" onClick={copy}>{copied || 'Kopyala'}</button>
+    </div>
+    <pre><code>{code}</code></pre>
+  </div>;
+}
+
+function Answer({ text }: { text: string }) {
+  // Modelin ürettiği HTML ve kod yalnızca metin olarak gösterilir.
+  return <>{text.split(/(\x60{3}[\s\S]*?\x60{3})/g).map((part, i) =>
+    i % 2 ? <CodeBlock source={part.slice(3, -3)} key={i} /> : part && <p key={i}>{part}</p>
+  )}</>;
+}
+
+export default function ProjectChat({ token, projectId, analysis, method, onExpired, onClose,
+  expanded, onExpand, onClearMethod }: Props) {
+  const input = useRef<HTMLTextAreaElement>(null);
   const transcript = useRef<HTMLDivElement>(null);
   const active = useRef<AbortController | null>(null);
   const [available, setAvailable] = useState<ChatSession[]>([]);
@@ -30,8 +63,6 @@ export default function ProjectChat({ token, projectId, analysis, method, onExpi
   const busy = Boolean(status);
 
   useEffect(() => {
-    const panel = dialog.current!;
-    panel.showModal();
     const controller = new AbortController();
     active.current = controller;
     sessions(token, projectId, controller.signal).then(rows => {
@@ -49,7 +80,6 @@ export default function ProjectChat({ token, projectId, analysis, method, onExpi
     return () => {
       controller.abort();
       active.current?.abort();
-      panel.close();
     };
   }, [token, projectId, onExpired]);
 
@@ -120,51 +150,84 @@ export default function ProjectChat({ token, projectId, analysis, method, onExpi
     });
   }
 
-  const suggestion = method
-    ? 'Bu metodun karmaşıklığı kaç? Test etmem gereken bir durum öner.'
-    : 'Son analizde kaç dosya ve kaç metot var? Rapor araçlarını kullan.';
-  return <dialog ref={dialog} className="project-chat" aria-labelledby="chat-heading"
-    onCancel={e => { e.preventDefault(); onClose(); }}>
+  const suggestions = method ? [
+    'Kaç satır ve karmaşıklığı kaç? Hangi uyarıyı aldı?',
+    'Bu metot için hangi sınır durumlarını test edebilirim?',
+  ] : [
+    'Son analizde kaç dosya ve kaç metot var?',
+    'Önce hangi metotları incelemeliyim?',
+  ];
+  return <aside className="project-chat" aria-labelledby="chat-heading">
     <div className="chat-layout">
       <header>
         <div className="live-between">
-          <h2 id="chat-heading">Proje asistanı</h2>
-          <button type="button" className="ghost" onClick={onClose}>Kapat</button>
+          <h2 id="chat-heading"><Icon name="sparkle" /> Proje asistanı</h2>
+          <div className="chat-controls">
+            <button type="button" className="ghost" onClick={onExpand}
+              title={expanded ? 'Daralt' : 'Genişlet'} aria-label={expanded ? 'Daralt' : 'Genişlet'}>
+              <Icon name={expanded ? 'shrink' : 'expand'} />
+            </button>
+            <button type="button" className="ghost" onClick={onClose} title="Kapat" aria-label="Kapat">
+              <Icon name="close" />
+            </button>
+          </div>
         </div>
         <p className="chat-target">Son rapor · {analysis.originalFileName} · {analysis.analysisId.slice(0, 8)}</p>
-        {method && <p className="chat-target">{method.file} · {method.method} · satır {method.start_line}</p>}
         <div className="chat-picker">
-          <label>Proje oturumu
-            <select disabled={busy} value={sessionId} onChange={e => selectSession(e.target.value)}>
-              <option value="">Yeni sohbet</option>
-              {available.map(item => <option value={item.sessionId} key={item.sessionId}>
-                {new Date(item.createdAt).toLocaleString('tr-TR')} · {item.sessionId.slice(0, 8)}
-              </option>)}
-            </select>
-          </label>
+          <select disabled={busy} aria-label="Proje oturumu" value={sessionId} onChange={e => selectSession(e.target.value)}>
+            <option value="">+ Yeni sohbet</option>
+            {available.map(item => <option value={item.sessionId} key={item.sessionId}>
+              {new Date(item.createdAt).toLocaleString('tr-TR')} · {item.sessionId.slice(0, 8)}
+            </option>)}
+          </select>
           <button type="button" className="ghost" disabled={busy || !sessionId}
             onClick={() => selectSession(sessionId)}>Yenile</button>
         </div>
+        {method && <section className="chat-measure" aria-label="Kayıtlı metot ölçümleri">
+          <div><b>Rapor verisi</b>
+            <button type="button" className="text-button" disabled={busy} onClick={onClearMethod}>Seçimi kaldır</button>
+          </div>
+          <p className="chat-target">{method.file} · {method.method} · satır {method.start_line}</p>
+          <p>Satırlar {method.start_line}–{method.end_line} · Karmaşıklık {method.cyclomatic_complexity}
+            {' · ML '}{method.ml_risk_score == null ? 'puanı yok' : method.ml_risk_score + '/100'}</p>
+          <p>{[method.complexity_warning && 'Karmaşık metot', method.long_method_warning && 'Uzun metot']
+            .filter(Boolean).join(' · ') || 'Uyarı yok'}</p>
+        </section>}
       </header>
       <div ref={transcript} className="chat-transcript" role="log" aria-label="Oturum mesajları">
-        {!log.length && !pending && !busy &&
-          <p>Yeni sorular yukarıdaki raporla ilgilidir. Eski mesajlarda kendi rapor adlarını görebilirsin.</p>}
-        {log.map((m, i) => <article key={i} data-role={m.role}><b>{m.role}</b><p>{m.text}</p></article>)}
+        {!log.length && !pending && !busy && <div className="chat-welcome">
+          <Icon name="sparkle" />
+          <h3>{method ? method.method + ' hakkında sor' : 'Raporu birlikte inceleyelim'}</h3>
+          <p>Sorular son tamamlanan analizle ilgilidir. Ölçümleri rapordan kontrol edebilirsin.</p>
+          {suggestions.map(question => <button key={question} className="chat-example" type="button"
+            onClick={() => { setDraft(question); input.current?.focus(); }}>{question}</button>)}
+        </div>}
+        {log.map((m, i) => <article key={i} data-role={m.role}><b>{m.role}</b>
+          {m.role === 'Asistan' ? <Answer text={m.text} /> : <p>{m.text}</p>}
+        </article>)}
         {pending && <article data-role="Sen"><b>Sen</b><p>{pending}</p></article>}
-        {reply && <article><b>{busy ? 'Asistan' : 'Kayıt doğrulanmadı'}</b><p>{reply}</p></article>}
+        {reply && <article><b>{busy ? 'Asistan' : 'Kayıt doğrulanmadı'}</b><Answer text={reply} /></article>}
       </div>
       <form onSubmit={send}>
         {warning && <p role="alert" className="error">{warning}</p>}
         {busy && <p role="status">{status}</p>}
         {pending && !busy && <p>Önce Yenile ile kaydı kontrol et. Soru daha önce kaydedilmiş olabilir.</p>}
-        {!draft && !busy && <button className="chat-example" type="button"
-          onClick={() => setDraft(suggestion)}>{suggestion}</button>}
-        <label>Sorun
-          <textarea rows={3} value={draft} disabled={busy} required
-            onChange={e => setDraft(e.target.value)} placeholder="Rapora ilişkin bir soru yaz" />
-        </label>
-        <button className="primary" type="submit" disabled={busy || !draft.trim() || !!pending}>Gönder</button>
+        <div className="chat-compose">
+          <textarea ref={input} aria-label="Sorun" rows={2} value={draft} readOnly={busy || !!pending} required
+            onKeyDown={e => {
+              if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return;
+              e.preventDefault();
+              if (!e.repeat && !busy && !pending) e.currentTarget.form?.requestSubmit();
+            }}
+            onChange={e => setDraft(e.target.value)} placeholder={method ? method.method + ' hakkında sor…' : 'Rapor hakkında sor…'} />
+          <div>
+            <small>Shift + Enter ile yeni satır</small>
+            {busy && pending
+              ? <button className="ghost" type="button" onClick={() => active.current?.abort()}>Durdur</button>
+              : <button className="primary" type="submit" disabled={busy || !draft.trim() || !!pending}>Gönder</button>}
+          </div>
+        </div>
       </form>
     </div>
-  </dialog>;
+  </aside>;
 }
