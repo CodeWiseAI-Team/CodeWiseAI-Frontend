@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { ask, checkReport, messages, newSession, questionText, sessions } from './api/chat';
+import { ask, checkReport, messages, newSession, sessions } from './api/chat';
 import type { ChatMessage, ChatSession, Method } from './api/chat';
 import type { Entry } from './api/analysis';
 import { messageOf, SessionExpired } from './api/team';
@@ -122,7 +122,8 @@ export default function ProjectChat({ token, projectId, analysis, method, onExpi
   function send(event: FormEvent) {
     event.preventDefault();
     if (!draft.trim() || busy || pending) return;
-    const content = questionText(analysis, draft, method);
+    const content = draft.trim();
+    const selection = method && { analysisId: analysis.analysisId, method };
     void run('Rapor doğrulanıyor…', async signal => {
       await checkReport(token, projectId, analysis.analysisId, signal);
       let target = sessionId;
@@ -135,7 +136,7 @@ export default function ProjectChat({ token, projectId, analysis, method, onExpi
       setPending(content);
       setReply('');
       setStatus('Asistan yanıtlıyor…');
-      await ask(token, target, content, signal, setReply);
+      await ask(token, target, content, signal, setReply, selection);
       setStatus('Kayıt kontrol ediliyor…');
       const saved = await messages(token, target, signal);
       const last = saved.at(-1);

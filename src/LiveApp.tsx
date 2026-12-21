@@ -1,3 +1,4 @@
+import ThemeSwitch from './ThemeSwitch';
 import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { createProject, login, messageOf, projects, SessionExpired } from './api/team';
@@ -25,7 +26,10 @@ function SignIn({ notice, onLogin }: { notice: string; onLogin: (s: Session) => 
   }
   return <main className="live-auth">
     <section className="panel">
-      <span className="live-tag">CODEWISE AI</span>
+      <div className="theme-heading">
+        <span className="live-tag">CODEWISE AI</span>
+        <ThemeSwitch />
+      </div>
       <h1>Proje hesabıyla giriş</h1>
       <p>Yerel .NET servisindeki test hesabını kullan. Sayfayı yenilediğinde tekrar giriş yapman gerekir.</p>
       <form className="live-stack" onSubmit={submit}>
@@ -131,6 +135,7 @@ export default function LiveApp() {
         <span className="nav-link active">Projeler</span>
         <button className="nav-link" onClick={() => document.getElementById('new-project')?.focus()}>+ Yeni proje</button>
       </nav>
+      <div className="sidebar-theme"><ThemeSwitch /></div>
     </aside>
     <main className="content">
       <header className="topbar">

@@ -2,7 +2,6 @@
 import { afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import ProjectAnalysis from '../src/ProjectAnalysis';
-import { questionText } from '../src/api/chat';
 
 const projectId = '12345678-0000-4000-8000-123456789abc';
 const sessionId = '55555555-aaaa-4000-8000-123456789abc';
@@ -111,6 +110,27 @@ it('Shift+Enter göndermez, Enter mevcut API ile bir kez gönderir ve kayıtlı 
   expect(requests).toHaveLength(0);
   fireEvent.keyDown(input, { key: 'Enter' });
   expect(await screen.findByText('print(1)', { selector: 'code' })).toBeTruthy();
-  expect(requests).toEqual([{ sessionId, message: questionText(latest, 'Test öner.', method) }]);
+  expect(requests).toEqual([{ sessionId, message: 'Test öner.', selectedMethod: {
+    analysisId: latest.analysisId, filePath: 'zip_0/kod.py', methodName: 'bolge_kodu', startLine: 1,
+  } }]);
   await waitFor(() => expect((input as HTMLTextAreaElement).value).toBe(''));
+});
+
+it('puanı olmayan metodu da gönderir ve seçimi kaldırınca genel sohbette alanı atlar', async () => {
+  const requests = await open();
+  click('Asistanı aç');
+  await screen.findByText('Raporu birlikte inceleyelim');
+  click('toplam için asistana sor');
+  const input = screen.getByRole('textbox', { name: 'Sorun' }) as HTMLTextAreaElement;
+  fireEvent.change(input, { target: { value: 'Puan var mı?' } });
+  click('Gönder');
+  await waitFor(() => expect(input.value).toBe(''));
+  expect(requests[0]).toEqual({ sessionId, message: 'Puan var mı?', selectedMethod: {
+    analysisId: latest.analysisId, filePath: 'toplam.js', methodName: 'toplam', startLine: 1,
+  } });
+  click('Seçimi kaldır');
+  fireEvent.change(input, { target: { value: 'Kaç dosya var?' } });
+  click('Gönder');
+  await waitFor(() => expect(input.value).toBe(''));
+  expect(requests[1]).toEqual({ sessionId, message: 'Kaç dosya var?' });
 });

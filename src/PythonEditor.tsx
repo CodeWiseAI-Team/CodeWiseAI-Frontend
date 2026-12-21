@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { autocompletion, closeBrackets, closeBracketsKeymap, completionKeymap } from '@codemirror/autocomplete';
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
 import { python } from '@codemirror/lang-python';
-import { bracketMatching, indentUnit } from '@codemirror/language';
+import { bracketMatching, indentUnit, syntaxHighlighting } from '@codemirror/language';
 import { EditorState } from '@codemirror/state';
-import { oneDark } from '@codemirror/theme-one-dark';
+import { classHighlighter } from '@lezer/highlight';
 import { EditorView, highlightActiveLine, keymap, lineNumbers, placeholder } from '@codemirror/view';
 import type { Result } from './api/analysis';
 import type { Method } from './api/chat';
@@ -53,7 +53,7 @@ export default function PythonEditor({ busy, onSend, result, onAsk }: Props) {
     const view = new EditorView({
       parent: host.current!,
       extensions: [
-        oneDark, python(), lineNumbers(), highlightActiveLine(), bracketMatching(), closeBrackets(),
+        syntaxHighlighting(classHighlighter), python(), lineNumbers(), highlightActiveLine(), bracketMatching(), closeBrackets(),
         history(), autocompletion(), indentUnit.of('    '), EditorState.tabSize.of(4),
         keymap.of([...closeBracketsKeymap, ...completionKeymap, ...defaultKeymap, ...historyKeymap, indentWithTab]),
         placeholder('Python kodunu buraya yaz veya yapıştır…'),

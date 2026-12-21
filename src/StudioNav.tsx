@@ -1,3 +1,4 @@
+import ThemeSwitch from './ThemeSwitch';
 import type { Entry } from './api/analysis';
 
 const paths = {
@@ -62,5 +63,6 @@ export default function StudioNav({ onBack, onChoose, selected, rows, currentId,
         </span>
       </button>)}
     </div>}
+    <div className="sidebar-theme"><ThemeSwitch /></div>
   </aside>;
 }

@@ -1,4 +1,4 @@
-
+import ThemeSwitch from './ThemeSwitch';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 
@@ -53,7 +53,7 @@ export default function Login({ onDemoLogin }: LoginProps) {
         className="panel"
         style={{ width: '100%', maxWidth: 420 }}
       >
-        <h1>CodeWise AI</h1>
+        <div className="theme-heading"><h1>CodeWise AI</h1><ThemeSwitch /></div>
         <p>Giriş Ekranı — Demo</p>
 
         <form

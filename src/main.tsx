@@ -4,9 +4,12 @@ import DemoApp from './App';
 import LiveApp from './LiveApp';
 import './styles.css';
 import './tasarim.css';
-import './mor-tema.css';
+import { initializeTheme } from './ThemeSwitch';
 import './live.css';
 import './studio.css';
+import './theme.css';
+
+initializeTheme();
 
 const App = new URLSearchParams(window.location.search).get('demo') === '1' ? DemoApp : LiveApp;
 ReactDOM.createRoot(document.getElementById('root')!).render(
