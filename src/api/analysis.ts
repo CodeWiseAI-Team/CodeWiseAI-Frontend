@@ -51,10 +51,47 @@ function result(analysisId: string, file: string, status: string, raw: unknown):
 }
 
 export function zipError(file: File) {
-  if (!/\.zip$/i.test(file.name)) return 'Yalnız ZIP dosyası seç.';
-  if (!file.size) return 'Boş ZIP gönderilemez.';
-  if (file.size > 50 * 1024 * 1024) return 'ZIP en fazla 50 MB olabilir.';
+  if (!/\.zip$/i.test(file.name)) return 'Bir ZIP arşivi (.zip) seç. Tek bir Python dosyası için Kod yaz sekmesini kullanabilirsin.';
+  if (!file.size) return 'Boş dosya seçtin. Kaynak kodunu ZIP olarak sıkıştırıp tekrar dene.';
+  if (file.size > 50 * 1024 * 1024) return 'ZIP dosyası 50 MB sınırını aşıyor. Bağımlılık klasörlerini çıkarıp yeniden sıkıştır.';
   return '';
+}
+
+function readSlice(blob: Blob) {
+  return new Promise<DataView>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = reader.onabort = () => reject(new Error('Okuma kesildi.'));
+    reader.onload = () => resolve(new DataView(reader.result as ArrayBuffer));
+    reader.readAsArrayBuffer(blob);
+  });
+}
+
+// Standart, tek parçalı ZIP için ön kontrol. İçeriği açmaz ve sunucu doğrulamasının yerini tutmaz.
+export async function checkZip(file: File): Promise<string> {
+  const issue = zipError(file);
+  if (issue) return issue;
+  const empty = 'Arşiv boş. Kaynak dosyalarını ZIP içine ekle.';
+  const broken = 'ZIP dosyası eksik veya bozuk görünüyor. Arşivi yeniden oluştur.';
+  try {
+    const head = await readSlice(file.slice(0, 4));
+    const signature = head.byteLength === 4 ? head.getUint32(0, true) : 0;
+    if (signature === 0x06054b50) return empty;
+    if (signature !== 0x04034b50)
+      return 'ZIP biçimi tanınmadı. Kaynak dosyalarını ZIP olarak sıkıştırıp tekrar seç.';
+
+    // Son dizin kaydı 22 bayt, sonuna eklenebilen yorum en fazla 65.535 bayt.
+    const tail = await readSlice(file.slice(-(22 + 65535)));
+    for (let i = tail.byteLength - 22; i >= 0; i--) {
+      if (tail.getUint32(i, true) !== 0x06054b50 || i + 22 + tail.getUint16(i + 20, true) !== tail.byteLength) continue;
+      if (tail.getUint16(i + 10, true) === 0) return empty;
+      if (tail.getUint16(i + 4, true) !== 0 || tail.getUint16(i + 6, true) !== 0)
+        return 'Tek parçalı bir ZIP arşivi seç.';
+      return '';
+    }
+    return broken;
+  } catch {
+    return 'Dosya okunamadı. Dosyanın hâlâ bilgisayarında olduğunu kontrol edip tekrar seç.';
+  }
 }
 
 function path(projectId: string) {
@@ -62,13 +99,13 @@ function path(projectId: string) {
 }
 
 export async function upload(token: string, projectId: string, file: File): Promise<Result> {
-  const problem = zipError(file);
+  const problem = await checkZip(file);
   if (problem) throw new Error(problem);
   const body = new FormData();
   body.set('file', file);
   // multipart sınırını tarayıcı belirler. Bu sürüm sonucu aynı istekte döndürür.
   const row = record(await request(path(projectId) + '/upload', token, { method: 'POST', body }));
-  if (row.success !== true) throw new Error('Yükleme tamamlanamadı. Analiz geçmişini kontrol et.');
+  if (row.success !== true) throw new Error('Sunucu yüklemeyi doğrulamadı.');
   return result(id(row.analysisId), file.name, 'Completed', row.analysisResult);
 }
 

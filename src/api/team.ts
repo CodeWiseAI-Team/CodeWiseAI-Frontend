@@ -47,13 +47,19 @@ export async function teamResponse(path: string, token?: string, options: Reques
     throw new SessionExpired('Oturum geçersiz veya süresi doldu. Yeniden giriş yap.');
   if (!response.ok) {
     const hints: Record<number, string> = {
-      400: 'İstek tamamlanamadı. Girdiyi kontrol et. ZIP gönderdiysen analiz geçmişine de bak.',
+      400: path.endsWith('/upload')
+        ? 'Sunucu yüklemeyi kabul etmedi. ZIP içinde desteklenen kaynak dosyaları olduğundan emin ol.'
+        : 'İstek tamamlanamadı. Girdiyi kontrol et.',
       401: 'E-posta veya şifre hatalı.',
       403: 'Bu işlem için yetkin yok.',
       404: 'Kayıt veya servis yolu bulunamadı. Listeyi yenile.',
       413: 'Dosya boyutu izin verilen sınırı aşıyor.',
+      415: 'Dosya biçimi desteklenmiyor. ZIP arşivini kontrol et.',
+      422: 'Gönderilen içerik işlenemedi. Seçtiğin dosyaları kontrol et.',
+      500: 'Sunucuda bir hata oluştu. Biraz sonra tekrar dene.',
       502: 'Arayüz API’ye ulaşamadı. Servislerin durumunu kontrol et.',
-      504: 'Yanıt gecikti. Yeniden yüklemeden önce geçmişi kontrol et.',
+      503: 'Servis şu anda kullanılamıyor. Biraz sonra tekrar dene.',
+      504: 'Sunucudan zamanında yanıt alınamadı.',
     };
     throw new Error((hints[response.status] || 'Servis isteği tamamlayamadı.') + ' (HTTP ' + response.status + ')');
   }

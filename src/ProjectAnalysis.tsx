@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { detail, history, upload, zipError } from './api/analysis';
+import { detail, history, upload } from './api/analysis';
+import ZipUpload from './ZipUpload';
 import type { Entry, Result } from './api/analysis';
 import { SessionExpired, messageOf } from './api/team';
 import ProjectChat from './ProjectChat';
@@ -71,7 +72,6 @@ export default function ProjectAnalysis({ token, projectId, onExpired, projectNa
   const [rows, setRows] = useState<Entry[] | null>(null);
   const [version, setVersion] = useState(0);
   const [listError, setListError] = useState('');
-  const [file, setFile] = useState<File | null>(null);
   const [mode, setMode] = useState<'zip' | 'code'>('zip');
   const [editorOpened, setEditorOpened] = useState(false);
   const [busy, setBusy] = useState('');
@@ -94,7 +94,6 @@ export default function ProjectAnalysis({ token, projectId, onExpired, projectNa
     setScrollTo(null);
   }, [scrollTo]);
   const [result, setResult] = useState<Result | null>(null);
-  const input = useRef<HTMLInputElement>(null);
   const mounted = useRef(false);
 
   useEffect(() => {
@@ -132,7 +131,7 @@ export default function ProjectAnalysis({ token, projectId, onExpired, projectNa
     } catch (err) {
       if (!mounted.current) return;
       if (err instanceof SessionExpired) onExpired(err.message);
-      else setError(messageOf(err) + (sending ? ' Yeni yüklemeden önce geçmişe bak.' : ''));
+      else setError(messageOf(err) + (sending ? ' Tekrar göndermeden önce analiz geçmişini kontrol et.' : ''));
     } finally {
       if (mounted.current) {
         setBusy('');
@@ -253,33 +252,7 @@ export default function ProjectAnalysis({ token, projectId, onExpired, projectNa
                 ))}
               </div>
             </div>
-            <form role="tabpanel" id="panel-zip" aria-labelledby="source-zip" hidden={mode !== 'zip'}
-              onSubmit={async e => {
-                e.preventDefault();
-                if (mode !== 'zip' || !file) return;
-                const uploaded = await send(file);
-                if (!uploaded) return;
-                setFile(null);
-                if (input.current) input.current.value = '';
-              }}>
-              <p className="muted">Bu projeye her yükleme ayrı bir kayıt ekler. En fazla 50 MB büyüklüğünde bir ZIP seç.</p>
-              <div className="live-row">
-                <label>ZIP dosyası
-                  <input type="file" ref={input} accept=".zip,application/zip" disabled={!!busy}
-                    onChange={e => {
-                      const chosen = e.target.files?.[0] ?? null;
-                      const problem = chosen ? zipError(chosen) : '';
-                      setResult(null);
-                      setChat(null);
-                      setExpanded(false);
-                      setError(problem);
-                      setFile(problem ? null : chosen);
-                      if (problem) e.target.value = '';
-                    }} />
-                </label>
-                <button className="primary" disabled={!!busy || !file}>Yükle ve analiz et</button>
-              </div>
-            </form>
+            <ZipUpload visible={mode === 'zip'} busy={!!busy} onSelect={() => setError('')} onSend={send} />
             <div role="tabpanel" id="panel-code" aria-labelledby="source-code" hidden={mode !== 'code'}>
               {editorOpened && <Suspense fallback={<p role="status">Editör açılıyor…</p>}>
                 <PythonEditor busy={!!busy} result={result} onSend={send} onAsk={canAsk ? askMethod : undefined} />
@@ -288,7 +261,9 @@ export default function ProjectAnalysis({ token, projectId, onExpired, projectNa
           </section>
           <div className="live-stack studio-report" ref={report}>
             {busy && <p className="notice" role="status">{busy}</p>}
-            {error && <p className="error" role="alert">{error}</p>}
+            {error && <div role="alert" className="analysis-issue">
+              <strong>İşlem tamamlanamadı</strong><span>{error}</span>
+            </div>}
             {result && <Report key={result.analysisId} value={result} onAsk={canAsk ? askMethod : undefined} />}
           </div>
           <section className="panel" aria-label="Analiz geçmişi" ref={past}>
