@@ -29,12 +29,17 @@ export function parseReport(raw: unknown): TableData {
   const methods = data.methods.map(item => {
     const m = record(item);
     const score = m.ml_risk_score;
+    const probability = m.ml_probability;
+    const level = m.ml_risk_level;
     return {
       file: field(m.file), method: field(m.method), language: field(m.language),
       start_line: count(m.start_line), end_line: count(m.end_line),
+      lines: typeof m.lines === 'number' && Number.isSafeInteger(m.lines) && m.lines >= 0 ? m.lines : undefined,
       cyclomatic_complexity: count(m.cyclomatic_complexity),
       complexity_warning: flag(m.complexity_warning), long_method_warning: flag(m.long_method_warning),
       ml_risk_score: typeof score === 'number' && score >= 0 && score <= 100 ? score : null,
+      ml_probability: typeof probability === 'number' && probability >= 0 && probability <= 1 ? probability : null,
+      ml_risk_level: typeof level === 'string' && ['Düşük', 'Orta', 'Yüksek', 'Çok yüksek'].includes(level) ? level : null,
     };
   });
   return { files, methods };

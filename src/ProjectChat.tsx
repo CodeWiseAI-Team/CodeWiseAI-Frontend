@@ -5,12 +5,15 @@ import type { ChatMessage, ChatSession, Method } from './api/chat';
 import type { Entry } from './api/analysis';
 import { messageOf, SessionExpired } from './api/team';
 import { Icon } from './StudioNav';
+import type { TableData } from './api/analyzerTypes';
+import ChatAnswer from './ChatAnswer';
 import './project-chat.css';
 
 type Props = {
   token: string;
   projectId: string;
   analysis: Entry;
+  report: TableData;
   method?: Method;
   onExpired: (message: string) => void;
   onClose: () => void;
@@ -19,39 +22,12 @@ type Props = {
   onClearMethod: () => void;
 };
 
-function CodeBlock({ source }: { source: string }) {
-  const [copied, setCopied] = useState('');
-  const line = source.indexOf('\n');
-  const hasLanguage = line >= 0 && /^[a-zA-Z0-9.+#_-]{0,24}$/.test(source.slice(0, line).trim());
-  const code = hasLanguage ? source.slice(line + 1) : source;
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(code);
-      setCopied('Kopyalandı');
-    } catch {
-      setCopied('Kodu seçip kopyala');
-    }
-  }
-  return <div className="chat-code">
-    <div><span>{(hasLanguage && source.slice(0, line)) || 'Kod'}</span>
-      <button type="button" className="text-button" onClick={copy}>{copied || 'Kopyala'}</button>
-    </div>
-    <pre><code>{code}</code></pre>
-  </div>;
-}
-
-function Answer({ text }: { text: string }) {
-  // Modelin ürettiği HTML ve kod yalnızca metin olarak gösterilir.
-  return <>{text.split(/(\x60{3}[\s\S]*?\x60{3})/g).map((part, i) =>
-    i % 2 ? <CodeBlock source={part.slice(3, -3)} key={i} /> : part && <p key={i}>{part}</p>
-  )}</>;
-}
-
-export default function ProjectChat({ token, projectId, analysis, method, onExpired, onClose,
+export default function ProjectChat({ token, projectId, analysis, report, method, onExpired, onClose,
   expanded, onExpand, onClearMethod }: Props) {
   const input = useRef<HTMLTextAreaElement>(null);
   const transcript = useRef<HTMLDivElement>(null);
   const active = useRef<AbortController | null>(null);
+  const followLatest = useRef(true);
   const [available, setAvailable] = useState<ChatSession[]>([]);
   const [sessionId, setSessionId] = useState('');
   const [log, setLog] = useState<ChatMessage[]>([]);
@@ -85,8 +61,8 @@ export default function ProjectChat({ token, projectId, analysis, method, onExpi
 
   useEffect(() => {
     const box = transcript.current;
-    if (box) box.scrollTop = box.scrollHeight;
-  }, [log, reply, pending]);
+    if (box && followLatest.current) box.scrollTop = box.scrollHeight;
+  }, [log, reply, pending, expanded]);
 
   async function run(label: string, work: (signal: AbortSignal) => Promise<void>) {
     if (active.current) return;
@@ -112,6 +88,7 @@ export default function ProjectChat({ token, projectId, analysis, method, onExpi
   function selectSession(next: string) {
     void run('Mesajlar alınıyor…', async signal => {
       const saved = next ? await messages(token, next, signal) : [];
+      followLatest.current = true;
       setSessionId(next);
       setLog(saved);
       setPending('');
@@ -133,6 +110,7 @@ export default function ProjectChat({ token, projectId, analysis, method, onExpi
         setAvailable(list => [session, ...list]);
         setSessionId(target);
       }
+      followLatest.current = true;
       setPending(content);
       setReply('');
       setStatus('Asistan yanıtlıyor…');
@@ -152,7 +130,7 @@ export default function ProjectChat({ token, projectId, analysis, method, onExpi
   }
 
   const suggestions = method ? [
-    'Kaç satır ve karmaşıklığı kaç? Hangi uyarıyı aldı?',
+    'Bu metodun satır sayısı, karmaşıklığı ve ML risk puanı nedir?',
     'Bu metot için hangi sınır durumlarını test edebilirim?',
   ] : [
     'Son analizde kaç dosya ve kaç metot var?',
@@ -182,36 +160,48 @@ export default function ProjectChat({ token, projectId, analysis, method, onExpi
             </option>)}
           </select>
           <button type="button" className="ghost" disabled={busy || !sessionId}
-            onClick={() => selectSession(sessionId)}>Yenile</button>
+            onClick={() => selectSession(sessionId)}><Icon name="refresh" /> Yenile</button>
         </div>
         {method && <section className="chat-measure" aria-label="Kayıtlı metot ölçümleri">
-          <div><b>Rapor verisi</b>
-            <button type="button" className="text-button" disabled={busy} onClick={onClearMethod}>Seçimi kaldır</button>
-          </div>
-          <p className="chat-target">{method.file} · {method.method} · satır {method.start_line}</p>
-          <p>Satırlar {method.start_line}–{method.end_line} · Karmaşıklık {method.cyclomatic_complexity}
-            {' · ML '}{method.ml_risk_score == null ? 'puanı yok' : method.ml_risk_score + '/100'}</p>
-          <p>{[method.complexity_warning && 'Karmaşık metot', method.long_method_warning && 'Uzun metot']
-            .filter(Boolean).join(' · ') || 'Uyarı yok'}</p>
+          <details key={JSON.stringify([method.file, method.method, method.start_line])}>
+            <summary title={method.file}><span>{method.method}</span></summary>
+            <p className="chat-target">{method.file} · {method.method} · satır {method.start_line}</p>
+            <p>Satırlar {method.start_line}–{method.end_line} · Karmaşıklık {method.cyclomatic_complexity}
+              {' · ML '}{method.ml_risk_score == null ? 'puanı yok' : method.ml_risk_score + '/100'}</p>
+            <p>{[method.complexity_warning && 'Karmaşık metot', method.long_method_warning && 'Uzun metot']
+              .filter(Boolean).join(' · ') || 'Uyarı yok'}</p>
+          </details>
+          <button type="button" className="text-button" disabled={busy} onClick={onClearMethod}>Seçimi kaldır</button>
         </section>}
       </header>
-      <div ref={transcript} className="chat-transcript" role="log" aria-label="Oturum mesajları">
+      <div ref={transcript} className="chat-transcript" role="log" aria-label="Oturum mesajları"
+        onScroll={e => {
+          const el = e.currentTarget;
+          followLatest.current = el.scrollHeight - el.scrollTop - el.clientHeight < 48;
+        }}>
         {!log.length && !pending && !busy && <div className="chat-welcome">
           <Icon name="sparkle" />
           <h3>{method ? method.method + ' hakkında sor' : 'Raporu birlikte inceleyelim'}</h3>
-          <p>Sorular son tamamlanan analizle ilgilidir. Ölçümleri rapordan kontrol edebilirsin.</p>
+          <p>{method ? method.file + ' · satır ' + method.start_line :
+            report.files.length + ' dosya · ' + report.methods.length + ' metot · Son analiz'}</p>
           {suggestions.map(question => <button key={question} className="chat-example" type="button"
-            onClick={() => { setDraft(question); input.current?.focus(); }}>{question}</button>)}
+            onClick={() => { setDraft(question); input.current?.focus(); }}><span>{question}</span><Icon name="send" /></button>)}
         </div>}
-        {log.map((m, i) => <article key={i} data-role={m.role}><b>{m.role}</b>
-          {m.role === 'Asistan' ? <Answer text={m.text} /> : <p>{m.text}</p>}
+        {log.map((m, i) => <article key={sessionId + ':' + i} data-role={m.role}>
+          <b className="chat-speaker">{m.role === 'Asistan' && <Icon name="sparkle" />}{m.role}</b>
+          {m.role === 'Asistan'
+            ? <ChatAnswer text={m.text} analysisId={analysis.analysisId} methods={report.methods} />
+            : <p>{m.text}</p>}
         </article>)}
-        {pending && <article data-role="Sen"><b>Sen</b><p>{pending}</p></article>}
-        {reply && <article><b>{busy ? 'Asistan' : 'Kayıt doğrulanmadı'}</b><Answer text={reply} /></article>}
+        {pending && <article data-role="Sen"><b className="chat-speaker">Sen</b><p>{pending}</p></article>}
+        {reply && <article data-role="Asistan">
+          <b className="chat-speaker"><Icon name="sparkle" />{busy ? 'Asistan' : 'Kayıt doğrulanmadı'}</b>
+          <ChatAnswer text={reply} streaming={busy} analysisId={analysis.analysisId} methods={report.methods} />
+        </article>}
       </div>
       <form onSubmit={send}>
         {warning && <p role="alert" className="error">{warning}</p>}
-        {busy && <p role="status">{status}</p>}
+        {busy && <p role="status" className="chat-working">{status}</p>}
         {pending && !busy && <p>Önce Yenile ile kaydı kontrol et. Soru daha önce kaydedilmiş olabilir.</p>}
         <div className="chat-compose">
           <textarea ref={input} aria-label="Sorun" rows={2} value={draft} readOnly={busy || !!pending} required
@@ -225,7 +215,7 @@ export default function ProjectChat({ token, projectId, analysis, method, onExpi
             <small>Shift + Enter ile yeni satır</small>
             {busy && pending
               ? <button className="ghost" type="button" onClick={() => active.current?.abort()}>Durdur</button>
-              : <button className="primary" type="submit" disabled={busy || !draft.trim() || !!pending}>Gönder</button>}
+              : <button className="primary" type="submit" disabled={busy || !draft.trim() || !!pending}>Gönder <Icon name="send" /></button>}
           </div>
         </div>
       </form>

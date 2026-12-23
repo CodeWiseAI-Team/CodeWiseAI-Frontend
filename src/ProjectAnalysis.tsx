@@ -285,9 +285,9 @@ export default function ProjectAnalysis({ token, projectId, onExpired, projectNa
             </article>)}
           </section>
         </div>
-        {latest && chat && chatMounted && <div className="studio-assistant" ref={assistant} hidden={!chatOpen}>
+        {latest && chat && chatMounted && result?.data && <div className="studio-assistant" ref={assistant} hidden={!chatOpen}>
           <ProjectChat key={latest.analysisId} token={token} projectId={projectId}
-            analysis={latest} method={chat.method} onExpired={onExpired} onClose={closeChat}
+            analysis={latest} report={result.data} method={chat.method} onExpired={onExpired} onClose={closeChat}
             expanded={expanded} onExpand={() => { setExpanded(!expanded); setScrollTo('chat'); }}
             onClearMethod={() => askMethod()} />
         </div>}

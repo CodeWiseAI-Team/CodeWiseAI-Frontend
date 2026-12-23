@@ -12,6 +12,9 @@ const paths = {
   expand: 'M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6',
   shrink: 'M10 4v6H4m10-6v6h6m-6 10v-6h6M4 14h6v6',
   close: 'M6 6l12 12M6 18 18 6',
+  copy: 'M9 9h11v12H9zM5 15H3V3h11v2',
+  send: 'M12 19V5m-6 6 6-6 6 6',
+  refresh: 'M20 10a8 8 0 1 0-1 7M20 4v6h-6',
   sparkle: 'm10 4 2.4 6.6L19 13l-6.6 2.4L10 22l-2.4-6.6L1 13l6.6-2.4L10 4zm9-2v6m-3-3h6',
 };
 
