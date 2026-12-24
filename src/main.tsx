@@ -8,6 +8,7 @@ import { initializeTheme } from './ThemeSwitch';
 import './live.css';
 import './studio.css';
 import './theme.css';
+import './workspace.css';
 
 initializeTheme();
 

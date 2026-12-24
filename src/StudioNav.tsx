@@ -1,7 +1,15 @@
+import { useState, type ReactNode } from 'react';
 import ThemeSwitch from './ThemeSwitch';
 import type { Entry } from './api/analysis';
 
 const paths = {
+  sidebar: 'M4 4h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1M9 4v16',
+  add: 'M5 12h14m-7-7v14',
+  find: 'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0zm-2 5 6 6',
+  grid: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+  list: 'M8 5h13M3 5h.5M8 12h13M3 12h.5M8 19h13M3 19h.5',
+  arrow: 'M4 12h16m-6-6 6 6-6 6',
+  signout: 'M9 4H4v16h5m5-13 5 5-5 5m5-5H8',
   projects: 'M3 6h7l2 2h9v12H3zM3 6V4h6l2 2',
   code: 'm7 7-5 5 5 5m10-10 5 5-5 5m-3-14-4 18',
   zip: 'M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6',
@@ -25,6 +33,21 @@ export function Icon({ name }: { name: keyof typeof paths }) {
   </svg>;
 }
 
+// Daraltma yalnız yerleşimi değiştirir. Çalışma alanı ve taslaklar açık kalır.
+export function WorkspaceNav({ children }: { children: ReactNode }) {
+  const [compact, setCompact] = useState(false);
+  const label = compact ? 'Menüyü genişlet' : 'Menüyü daralt';
+  return <aside className={'studio-nav' + (compact ? ' compact' : '')}>
+    <div className="nav-head">
+      <div className="brand"><div className="brand-icon"><Icon name="code" /></div><strong>CodeWise <em>AI</em></strong></div>
+      <button type="button" className="nav-fold" aria-label={label} title={label}
+        aria-expanded={!compact} onClick={() => setCompact(!compact)}><Icon name="sidebar" /></button>
+    </div>
+    {children}
+    <div className="sidebar-theme"><ThemeSwitch /></div>
+  </aside>;
+}
+
 const menu = { zip: 'Proje analizi', code: 'Kod analizi', report: 'Risk raporu', history: 'Geçmiş', chat: 'Asistan' };
 export type Destination = keyof typeof menu;
 
@@ -40,13 +63,12 @@ type Props = {
 };
 
 export default function StudioNav({ onBack, onChoose, selected, rows, currentId, onRead, busy, canChat }: Props) {
-  return <aside className="studio-nav">
-    <div className="brand"><div className="brand-icon"><Icon name="code" /></div><strong>CodeWise <em>AI</em></strong></div>
+  return <WorkspaceNav>
     <nav aria-label="Proje menüsü">
-      {onBack && <button onClick={onBack}><Icon name="projects" />Tüm projeler</button>}
+      {onBack && <button title="Tüm projeler" onClick={onBack}><Icon name="projects" />Tüm projeler</button>}
       <span className="studio-kicker">Çalışma alanı</span>
       {(Object.keys(menu) as Destination[]).map(dest =>
-        <button key={dest} aria-current={dest === selected ? 'location' : undefined}
+        <button key={dest} title={menu[dest]} aria-current={dest === selected ? 'location' : undefined}
           disabled={busy || (dest === 'chat' && !canChat)}
           onClick={() => onChoose(dest)}>
           <Icon name={dest} />{menu[dest]}
@@ -66,6 +88,5 @@ export default function StudioNav({ onBack, onChoose, selected, rows, currentId,
         </span>
       </button>)}
     </div>}
-    <div className="sidebar-theme"><ThemeSwitch /></div>
-  </aside>;
+  </WorkspaceNav>;
 }

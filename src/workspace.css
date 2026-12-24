@@ -1,0 +1,176 @@
+/* Proje listesi ve açık proje aynı kenar çubuğunu kullanır. */
+.nav-head, .home-heading, .home-tools, .home-options, .home-options [role="group"],
+.home-search, .home-bar button, .home-heading button, .home-card button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.nav-head, .home-heading, .home-tools, .home-card button { justify-content: space-between; }
+.nav-head { min-width: 0; }
+.nav-head .brand { min-width: 0; white-space: nowrap; padding: 0; }
+.nav-fold {
+  display: none;
+  padding: 6px;
+  background: transparent;
+  border: 0;
+  border-radius: 7px;
+}
+.nav-fold:hover { background: var(--secili); }
+.nav-fold:hover svg { color: var(--metin); }
+.studio-nav .brand-icon svg { color: var(--ters-metin); }
+.studio-nav .home-recent button { gap: 11px; padding-block: 10px; }
+.home-recent .project-mark { width: 15px; height: 15px; }
+.studio-nav .home-recent strong { font-size: 13px; font-weight: 500; }
+.studio-nav .sidebar-theme { padding-top: 16px; }
+
+@media (min-width: 861px) {
+  .app-shell.studio { grid-template-columns: clamp(216px, 17vw, 248px) minmax(0, 1fr); }
+  .studio-nav { padding: 16px 14px; }
+  .nav-head { margin: 0 4px 20px; }
+  .nav-fold { display: grid; }
+  .studio-nav button { min-height: 34px; }
+  .studio-nav .theme-switch button { min-height: 30px; }
+  .studio-nav .studio-kicker { text-transform: none; letter-spacing: .01em; font-size: 12px; font-weight: 600; }
+  .app-shell.studio:has(> .compact) { grid-template-columns: 68px minmax(0, 1fr); }
+  .studio-nav.compact { padding-inline: 11px; }
+  .compact .nav-head { margin: 0 auto 20px; }
+  .compact .brand, .compact .studio-count, .compact .studio-kicker, .compact .studio-recent { display: none; }
+  .compact nav button, .compact .theme-switch button {
+    justify-content: center;
+    font-size: 0;
+    gap: 0;
+    min-height: 40px;
+  }
+  .compact .theme-switch { flex-direction: column; }
+}
+
+.home-bar { padding-inline: clamp(20px, 3.5vw, 60px); font-size: 14px; font-weight: 650; }
+.home-bar > div:first-child svg { color: var(--ikincil-metin); }
+.home-bar .home-account { min-width: 0; flex-shrink: 1; gap: 18px; }
+.home-account span {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ikincil-metin);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.home-bar button { flex-shrink: 0; }
+.home-bar button svg { width: 15px; height: 15px; }
+.home-content { max-width: 1272px; margin: auto; padding: clamp(26px, 4vw, 64px) clamp(20px, 3.5vw, 60px) 50px; }
+.home-heading { margin-bottom: 26px; flex-wrap: wrap; }
+.home-heading h1 { display: flex; align-items: center; gap: 12px; margin: 0; font-size: clamp(24px, 2.3vw, 32px); letter-spacing: -.045em; }
+.home-heading h1 span {
+  font: 500 14px ui-monospace, monospace;
+  letter-spacing: 0;
+  border-radius: 8px;
+  padding: 4px 8px;
+  background: var(--secili);
+  color: var(--menu-metin);
+}
+.home-heading button { min-height: 40px; padding-inline: 15px; }
+.home-content .home-new { margin-bottom: 18px; gap: 10px; }
+.home-new button, .home-new input { height: 40px; }
+.home-status { color: var(--olumlu); font-weight: 600; }
+.home-tools { margin-bottom: 22px; gap: 12px; }
+.home-search, .home-options select, .home-options > button, .home-options [role="group"] {
+  border: 1px solid var(--kenar);
+  background: var(--panel-zemini);
+  border-radius: 9px;
+  color: var(--metin);
+  height: 40px;
+}
+.home-search { min-width: 0; width: min(390px, 100%); padding-inline: 12px; color: var(--ikincil-metin); }
+.home-search svg { flex: none; }
+.home-search:focus-within { border-color: var(--metin); box-shadow: 0 0 0 3px var(--halka); }
+.home-search input { min-width: 0; width: 100%; height: 100%; color: var(--metin); background: transparent; border: 0; }
+.home-search input::placeholder { color: var(--ikincil-metin); opacity: 1; }
+.project-home .home-search input:focus-visible { outline: none; }
+.home-options [role="group"] { gap: 2px; padding: 3px; }
+.home-options select { cursor: pointer; padding-inline: 10px; font-size: 13px; }
+.home-options button { display: grid; place-items: center; width: 40px; padding: 0; color: var(--ikincil-metin); }
+.home-options [role="group"] button { background: transparent; border: 0; border-radius: 6px; height: 32px; width: 34px; }
+.home-options button:hover:enabled, .home-options [role="group"] [aria-pressed="true"] { background: var(--secili); color: var(--metin); }
+.home-options button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.home-empty { padding: 60px 18px; text-align: center; color: var(--ikincil-metin); border-block: 1px dashed var(--kenar); }
+.home-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 265px), 1fr)); gap: 16px; }
+.home-card {
+  min-width: 0;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 20px 21px 0;
+  background: var(--panel-zemini);
+  border: 1px solid var(--kenar);
+  border-radius: 14px;
+  box-shadow: var(--golge);
+}
+.home-card:is(:hover, :focus-within) { border-color: var(--kontrol-kenar); }
+.home-card .project-mark { width: 36px; height: 36px; padding: 7px; background: var(--ikincil-zemin); border-radius: 9px; }
+.home-card code { color: var(--ikincil-metin); font-size: 11px; letter-spacing: .035em; }
+.home-card h2, .home-card time, .home-card button { grid-column: 1 / -1; }
+.home-card h2 { margin: 10px 0 0; letter-spacing: -.025em; font-size: 18px; overflow-wrap: anywhere; }
+.home-card time { align-self: start; color: var(--ikincil-metin); font-size: 13px; margin-bottom: 12px; }
+.home-card button {
+  margin-top: auto;
+  padding: 13px 0;
+  font-size: 13px;
+  font-weight: 600;
+  border: 0;
+  border-top: 1px solid var(--kenar);
+  color: var(--menu-metin);
+  background: none;
+}
+.home-card button::after { content: ""; position: absolute; inset: 0; border-radius: 14px; }
+.home-card button:hover { color: var(--metin); }
+.home-card button:hover svg { transform: translateX(3px); }
+.home-grid.as-list { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.as-list .home-card {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: "mark title open" "mark date open";
+  padding: 14px 18px;
+  gap: 3px 14px;
+}
+.as-list .project-mark { grid-area: mark; }
+.as-list h2 { grid-area: title; font-size: 15px; margin: 0; }
+.as-list time { grid-area: date; margin: 0; font-size: 12px; }
+.as-list button { grid-area: open; border: 0; padding: 8px 0; margin: 0; }
+.as-list code { display: none; }
+@media (min-width: 1120px) {
+  .as-list .home-card {
+    grid-template-columns: auto minmax(0, 1fr) 100px 150px auto;
+    grid-template-areas: "mark title id date open";
+  }
+  .as-list code { display: block; grid-area: id; }
+  .as-list time { align-self: center; }
+}
+@media (max-width: 860px) {
+  .nav-head .brand { padding: 0; }
+  .studio-nav .sidebar-theme { padding-top: 0; }
+  .studio-nav nav { scrollbar-width: thin; }
+}
+@media (max-width: 620px) {
+  .home-content { padding: 22px 14px; }
+  .home-bar { padding-inline: 14px; }
+  .home-heading { margin-bottom: 16px; }
+  .home-heading button { padding: 10px; }
+  .home-heading h1 { gap: 5px; font-size: 22px; }
+  .home-tools { flex-direction: column; align-items: stretch; margin-bottom: 14px; }
+  .home-search { width: 100%; }
+  .home-options select { flex: 1; min-width: 0; }
+  .home-options > button { width: 42px; }
+  .home-grid { gap: 10px; }
+  .as-list .home-card { padding: 12px; gap: 5px 10px; }
+  .as-list button { font-size: 0; gap: 0; }
+  .home-new label { flex-basis: 100%; }
+}
+
+/* Asistan açıkken kısa başlıkları ve ölçümleri sözcük ortasında bölme. */
+.studio-report .olcum-paneli :is(th, td) { padding-inline: 8px; overflow-wrap: normal; }
+.studio-report .olcum-paneli :is(th, td:nth-child(3), .text-button) { white-space: nowrap; }
+.studio-report .olcum-paneli td:nth-child(-n+2) { min-width: 106px; overflow-wrap: anywhere; }
+@media (max-width: 1366px) {
+  .studio-body.split .olcum-paneli :is(th, td) { padding-inline: 6px; }
+}
