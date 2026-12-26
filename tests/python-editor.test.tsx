@@ -66,11 +66,12 @@ it('sekme değiştiğinde hem taslağı hem ZIP seçimini korur ve kendiliğinde
   expect(submit.disabled).toBe(true);
   fireEvent.click(screen.getByText('Örnek kod'));
   fireEvent.click(screen.getByRole('tab', { name: 'ZIP yükle' }));
-  fireEvent.change(screen.getByLabelText('ZIP dosyası'), { target: { files: [new File(['zip'], 'proje.zip')] } });
+  fireEvent.change(screen.getByLabelText('ZIP dosyası'), { target: { files: [pythonArchive('def ornek(): return 1')] } });
   fireEvent.click(screen.getByRole('tab', { name: 'Kod yaz' }));
   expect(screen.getByRole('textbox').textContent).toContain('bolge_kodu');
   expect(submit.disabled).toBe(false);
   fireEvent.click(screen.getByRole('tab', { name: 'ZIP yükle' }));
+  await screen.findByText(/Yüklemeye hazır/);
   expect((screen.getByText('Yükle ve analiz et') as HTMLButtonElement).disabled).toBe(false);
   expect(fetcher).toHaveBeenCalledTimes(1);
 });

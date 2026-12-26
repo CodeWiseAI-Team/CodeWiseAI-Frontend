@@ -2,7 +2,7 @@
 .live-auth .panel { width: min(100%, 440px); padding: clamp(20px, 4vw, 36px); }
 .live-auth h1 { font-size: 26px; margin: 12px 0; }
 .live-auth p, .live .muted { color: var(--ikincil-metin); line-height: 1.55; }
-.live-auth .error, .live .error { color: #ffb4c0; }
+.live-auth .error, .live .error { color: var(--hata); }
 .live-tag { color: var(--baglanti); font-weight: 750; letter-spacing: .13em; font-size: 12px; }
 .live-link { display: inline-block; margin-top: 20px; color: var(--baglanti); }
 .live, .live-auth { overflow-wrap: anywhere; }

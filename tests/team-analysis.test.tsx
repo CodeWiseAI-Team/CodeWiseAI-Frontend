@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { strToU8, zipSync } from 'fflate';
 import ProjectAnalysis from '../src/ProjectAnalysis';
 import AnalizOlcumTablosu from '../src/AnalizOlcumTablosu';
 import { detail, parseReport, upload, zipError } from '../src/api/analysis';
@@ -10,7 +11,7 @@ const projectId = 'aaaabbbb-0000-4000-8000-123456789abc';
 const analysisId = 'bbbbcccc-0000-4000-8000-123456789abc';
 const path = '/cw-api/projects/' + projectId;
 const entry = { analysisId, originalFileName:'bir.zip', status:'Completed', createdAt:'2026-12-11T08:00:00Z' };
-const zip = () => new File(['example'], 'bir.ZIP', {type:'application/zip'});
+const zip = () => new File([zipSync({ 'bir.py': strToU8('def bir(): return 1') })], 'bir.ZIP', {type:'application/zip'});
 const report = JSON.stringify(example);
 function stub(...values: unknown[]) {
   const mock = vi.fn(async (_path: string, _options: RequestInit) => {
@@ -89,6 +90,7 @@ it('yükleme reddedilirse eski sonucu kaldırır ve geçmişi yeniler', async ()
   await open();
   await screen.findByText('puan_araligi');
   fireEvent.change(screen.getByLabelText('ZIP dosyası'),{target:{files:[zip()]}});
+  await screen.findByText(/Yüklemeye hazır/);
   fireEvent.click(screen.getByText('Yükle ve analiz et'));
   expect((await screen.findByRole('alert')).textContent).toMatch(/400/);
   expect(await screen.findByText(/henüz analiz yok/)).toBeTruthy();
