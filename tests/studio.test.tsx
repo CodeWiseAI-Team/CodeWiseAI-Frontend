@@ -62,6 +62,15 @@ it('rapor yoksa sohbeti açmaz, geçmiş ve kod düzenleme erişilebilir kalır'
   await screen.findByRole('textbox', { name: 'Python kodu' }, { timeout: 4000 });
 });
 
+it('menü daraltıldığında da geçmiş düğmesi analiz sayısını bildirir', async () => {
+  await open([latest, old]);
+  const history = screen.getByRole('button', { name: 'Geçmiş 2' });
+  click('Menüyü daralt');
+  expect(screen.getByRole('button', { name: 'Geçmiş 2' })).toBe(history);
+  fireEvent.click(history);
+  expect(history.getAttribute('aria-current')).toBe('location');
+});
+
 it('son raporu otomatik açar, sohbeti genişletip gizlerken iki taslağı da korur', async () => {
   await open();
   click('Kod analizi');

@@ -69,6 +69,7 @@ export default function StudioNav({ onBack, onChoose, selected, rows, currentId,
       <span className="studio-kicker">Çalışma alanı</span>
       {(Object.keys(menu) as Destination[]).map(dest =>
         <button key={dest} title={menu[dest]} aria-current={dest === selected ? 'location' : undefined}
+          aria-label={dest === 'history' && rows ? `${menu[dest]} ${rows.length}` : undefined}
           disabled={busy || (dest === 'chat' && !canChat)}
           onClick={() => onChoose(dest)}>
           <Icon name={dest} />{menu[dest]}
