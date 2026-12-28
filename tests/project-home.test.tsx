@@ -12,7 +12,8 @@ const newer = { projectName: 'İzmir', projectId: 'bbbbbbbb-0000-4000-8000-12345
 async function open() {
   const rows = [older, newer];
   const api = vi.fn(async (url: string, options: RequestInit) => {
-    if (url === '/cw-api/auth/login') return Response.json({ accessToken: 'test' });
+    if (url === '/cw-api/auth/login') return Response.json({ email: 'test@example.org', viewId: 'test', remainingMs: 60000 });
+    if (url === '/cw-api/auth/logout') return Response.json({});
     if (url === '/cw-api/projects') {
       if (options.method === 'POST') {
         const id = 'cccccccc-0000-4000-8000-123456789abc';
@@ -110,7 +111,7 @@ it('liste görünümünden rapora gider, dönüşte yeniden listeler ve çıkı�
   click('Tüm projeler');
   await screen.findByRole('article', { name: 'Ankara' });
   click('Çıkış yap');
-  expect(screen.getByText('Giriş yap')).toBeTruthy();
+  expect(await screen.findByText('Giriş yap')).toBeTruthy();
   expect(names()).toEqual([]);
   expect(localStorage.length + sessionStorage.length).toBe(0);
 });

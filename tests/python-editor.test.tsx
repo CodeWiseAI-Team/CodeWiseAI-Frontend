@@ -91,7 +91,8 @@ it('yetkili proje yüklemesini kullanır, sıfır puanı gösterir ve eski sonuc
   const [url, options] = fetcher.mock.calls[1];
   expect(url).toBe(base + '/upload');
   expect(options.method).toBe('POST');
-  expect(new Headers(options.headers).get('Authorization')).toBe('Bearer test');
+  expect(new Headers(options.headers).get('X-CodeWise-View')).toBe('test');
+  expect(new Headers(options.headers).has('Authorization')).toBe(false);
   const entries = await unpack((options.body as FormData).get('file') as File);
   expect(strFromU8(entries['kod.py'])).toContain('def bolge_kodu');
   expect(fetcher.mock.calls[2][0]).toBe(base + '/analyses');

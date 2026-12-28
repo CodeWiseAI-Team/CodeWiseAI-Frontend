@@ -10,3 +10,7 @@
 !public/**
 **/.env
 **/.env.*
+
+!server/
+!server/session.mjs
+!server/web.mjs

@@ -1,18 +1,26 @@
-# Yerel .NET bağlantısı
+# Ortak API ile yerel çalışma
 
-Mevcut T17 düzeninde üç depo aynı üst klasörde `web`, `api`, `analiz` adıyla durur. İlk kurulum ve veritabanı için bu dizindeki README'yi kullan. Oradaki demo notları 5–6 Aralık sürümüne ait.
-
-Çalışan T17 servisleriyle `api` dizininden yalnız web imajını yenile.
+Üç depo aynı üst klasörde `web`, `api` ve `analiz` adlarıyla durur. Aşağıdaki komutu mevcut T17 kurulumunda, diğer servisler çalışırken `web` dizininde çalıştır. Yalnızca web imajı yenilenir.
 
 ```powershell
-docker compose -p cw-t17-56 --env-file ../yerel.env -f docker-compose.yml -f ../web/t17/compose.ek.yaml up -d --no-deps --build cw-web
+docker compose -p cw-t17-56 --env-file ../yerel.env -f ../api/docker-compose.yml -f ./t17/compose.ek.yaml up -d --no-deps --build cw-web
 ```
 
-- Docker için http://127.0.0.1:8098/ adresini aç. Nginx, tarayıcının `/cw-api/` isteklerini aynı Compose ağındaki `http://api:8080/` adresine aktarır. API konteyneri farklı IP ile yeniden oluşturulursa cw-web servisini yeniden başlat.
-- Geliştirme sırasında `web` içinde `npm.cmd ci`, ardından `npm.cmd run dev` çalıştır. Terminalde yazan adreste Vite aynı istekleri bilgisayardaki `http://127.0.0.1:8080/` servisine aktarır. Eski tek başına web imajında bu yönlendirme bulunmaz.
-- Swagger'da oluşturduğun yerel test hesabını kullan. Giriş için accessToken gerekir. Oturum bellektedir. Yenileme ve çıkış sonrası tekrar giriş yap. Proje oluşturma projectName alır ve kimlik döndürür. Ekran listeyi sunucudan yeniden okur.
-- Eski tasarımları görmek için girişte demo bağlantısını kullan. Örnek kayıtlar yalnız bu görünümde bulunur. Gerçek hesap bilgilerini demoya girme.
-- Bu kurulum yerel deneme içindir. Parolaları, anahtarları, istek başlıklarını ve yerel.env dosyasını paylaşma. Testler `npm.cmd test`, derleme `npm.cmd run build`.
+- Docker için [yerel uygulamayı](http://127.0.0.1:8098/) aç. `cw-web` içinde Node.js hem derlenmiş arayüzü sunar hem de `/cw-api/` isteklerini `http://api:8080/` adresine iletir. Önceki Nginx yapılandırması `web.conf` kullanılmaz.
+- Yerel geliştirmede Node.js 24 ile `npm.cmd ci` ve `npm.cmd run dev` çalıştır. Vite'ın verdiği adresi aç. Derlemeyi ayrıca denemek için `npm.cmd run build` ve `node server/web.mjs` çalıştır. Varsayılan 8098 portu doluysa önce farklı bir `PORT` belirle. Yerel API adresi varsayılan olarak `http://127.0.0.1:8080/` olur.
+- Testleri `npm.cmd test` ile çalıştır. Gerçek oturum için yerel proje hesabını kullan. Giriş ekranındaki demo bağlantısı yalnızca örnek verileri gösterir.
+
+## Yenileme ve çıkış
+
+1. Giriş yap, proje listesinde F5'e bas. Sonra bir proje aç ve aynı sekmede tekrar F5'e bas. Uygulama API'den erişimini kontrol eder. Erişimin devam ediyorsa açık projene, proje artık listede yoksa tüm projelere dönersin.
+2. Analiz geçmişinden bir kaydı aç. Geçici bağlantı hatasında **Yeniden dene** ile oturumu kontrol edebilirsin. Gönderilmeyen kod ve mesaj taslakları yenilemede korunmaz.
+3. Çıkış yapıp F5'e bas. Giriş ekranında kalmalısın. Tema tercihin korunur.
+
+.NET erişim anahtarı web sunucusunun belleğinde kalır. Web oturumu en çok 60 dakika sürer ve API anahtarı daha erken biterse o süre esas alınır. F5 süreyi uzatmaz. Sunucunun yeniden başlaması veya API'den 401 alınması tekrar giriş gerektirir. Proje ve analiz kayıtları veritabanında kalır.
+
+Tarayıcı, oturum için `HttpOnly` ve `SameSite=Strict` özellikli bir çerez kullanır. Sekme deposundaki `codewise.screen` yalnızca proje kimliğini veya `home` değerini taşır. Çerezlere ve sekme depolamasına izin ver. Geliştirme sunucusu ile Docker oturumları ayrıdır. Parola, çerez, istek başlıkları ve `yerel.env` içeriğini paylaşma.
+
+Bu kurulum tek web süreci içindir. Yalnızca `dist/` klasörünü statik olarak yayımlamak oturum hizmetini çalıştırmaz. HTTPS yayını planlanırsa `CW_PUBLIC_ORIGIN` tam site kökenini, `CW_API_ORIGIN` güvenilen API adresini belirtir. Ters vekil gelen Host başlığını korumalıdır. Yerel kullanımda bu ayarları değiştirmek gerekmez.
 
 ## Bir proje içinde ZIP ve analiz geçmişi
 
@@ -20,4 +28,4 @@ docker compose -p cw-t17-56 --env-file ../yerel.env -f docker-compose.yml -f ../
 2. İstek beklerken arayüz bekleme mesajı gösterir. Bu sözleşmede sonuç aynı yanıtta gelir. Kimlik `analysisId`, ölçümler JSON metni olan `analysisResult` içindedir. Uydurma yüzde veya süre kullanılmaz.
 3. Geçmiş için `GET /projects/{projectId}/analyses`, kayıt için sonuna `/{analysisId}` eklenmiş adres kullanılır. İşlenen kayıt için listeyi yenileyip kaydı aç. Bağlantı koparsa yeniden göndermeden önce kaydı kontrol et.
 4. Dosya ve dil seç, uyarıları filtrele, karmaşıklığa göre sırala. Metotta sayısal `ml_risk_score` (0–100) gelirse model puanı sütunu ve sıralaması da açılır. Değerin bulunmaması sıfır puandan farklıdır.
-5. İki ayrı ZIP yükle. Çıkış yapıp tekrar gir ve önceki kaydın ilk ölçümü gösterdiğini doğrula. Sohbetin gerçek servise bağlanması ayrı bir adımdır.
+5. İki ayrı ZIP yükle. Çıkış yapıp tekrar gir ve önceki kaydın ilk ölçümü gösterdiğini doğrula. Son tamamlanan raporu aç, asistana bir soru sor ve kaydedilen konuşmayı kontrol et.

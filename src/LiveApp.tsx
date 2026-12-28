@@ -1,8 +1,9 @@
 import ThemeSwitch from './ThemeSwitch';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { createProject, login, messageOf, projects, SessionExpired } from './api/team';
 import ProjectAnalysis from './ProjectAnalysis';
+import { useLiveSession } from './useLiveSession';
 import { Icon, WorkspaceNav } from './StudioNav';
 import type { Project } from './api/team';
 
@@ -32,7 +33,7 @@ function SignIn({ notice, onLogin }: { notice: string; onLogin: (s: Session) => 
         <ThemeSwitch />
       </div>
       <h1>Proje hesabıyla giriş</h1>
-      <p>Yerel .NET servisindeki test hesabını kullan. Sayfayı yenilediğinde tekrar giriş yapman gerekir.</p>
+      <p>Oturumun geçerliyken bu sekmeyi yenilediğinde açık projenle devam edebilirsin.</p>
       <form className="live-stack" onSubmit={submit}>
         <label>E-posta<input type="email" name="email" required autoComplete="username" /></label>
         <label>Şifre<input type="password" name="password" required autoComplete="current-password" /></label>
@@ -66,8 +67,10 @@ function ProjectMark({ id }: { id: string }) {
   </svg>;
 }
 
-function ProjectList({ email, token, onExpired, onOpen }: Access & { email: string; onOpen: (p: Project) => void }) {
-  const [rows, setRows] = useState<Project[] | null>(null);
+function ProjectList({ email, token, onExpired, onOpen, initial }: Access & {
+  email: string; onOpen: (p: Project) => void; initial?: Project[];
+}) {
+  const [rows, setRows] = useState<Project[] | null>(initial ?? null);
   const [revision, setRevision] = useState(0);
   const [name, setName] = useState('');
   const [saving, setSaving] = useState(false);
@@ -86,6 +89,7 @@ function ProjectList({ email, token, onExpired, onOpen }: Access & { email: stri
   }, [adding]);
 
   useEffect(() => {
+    if (initial && revision === 0) return;
     const controller = new AbortController();
     const signal = controller.signal;
     setRows(null);
@@ -98,7 +102,7 @@ function ProjectList({ email, token, onExpired, onOpen }: Access & { email: stri
       else setError(messageOf(err));
     });
     return () => controller.abort();
-  }, [token, revision, onExpired]);
+  }, [token, revision, onExpired, initial]);
 
   async function create(e: FormEvent) {
     e.preventDefault();
@@ -236,17 +240,21 @@ function ProjectList({ email, token, onExpired, onOpen }: Access & { email: stri
 }
 
 export default function LiveApp() {
-  const [session, setSession] = useState<Session | null>(null);
-  const [notice, setNotice] = useState('');
-  const [selected, select] = useState<Project | null>(null);
-  const expire = useCallback((reason: string) => {
-    select(null);
-    setSession(null);
-    setNotice(reason);
-  }, []);
-  if (!session) return <SignIn notice={notice} onLogin={s => { setNotice(''); setSession(s); }} />;
+  const { state, start, finish, open, retry, cancel } = useLiveSession();
+  if (state.kind === 'out') return <SignIn notice={state.notice} onLogin={start} />;
+  if (state.kind !== 'in') return <main className="live-auth">
+    <section className="panel live-stack" aria-label="Oturum">
+      {state.kind === 'error' ? <>
+        <h1>Oturum kontrol edilemedi</h1>
+        <p role="alert" className="error">{state.error}</p>
+        <button className="primary" onClick={retry}>Yeniden dene</button>
+        <button className="ghost" onClick={cancel}>Giriş ekranına dön</button>
+      </> : <p role="status">{state.kind === 'closing' ? 'Oturum kapatılıyor…' : 'Oturum kontrol ediliyor…'}</p>}
+    </section>
+  </main>;
+  const { session, selected, initial } = state;
   if (selected) return <ProjectAnalysis key={selected.projectId} projectId={selected.projectId}
-    projectName={selected.projectName || 'İsimsiz proje'} token={session.token}
-    onExpired={expire} onBack={() => select(null)} />;
-  return <ProjectList email={session.email} token={session.token} onExpired={expire} onOpen={select} />;
+    projectName={selected.projectName || 'İsimsiz proje'} token={session.viewId}
+    onExpired={finish} onBack={() => open(null)} />;
+  return <ProjectList email={session.email} token={session.viewId} initial={initial} onExpired={finish} onOpen={open} />;
 }
