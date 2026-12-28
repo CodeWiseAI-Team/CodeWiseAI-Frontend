@@ -1,3 +1,4 @@
+import ThemeSwitch from './ThemeSwitch';
 import { useRef, useState } from 'react';
 import Login from './Login';
 import AnalysisStatus from './AnalysisStatus';
@@ -221,7 +222,7 @@ export default function App() {
   <button
     type="button"
     className="text-button"
-    style={{ marginTop: 16, color: '#ffffff' }}
+    style={{ marginTop: 16 }}
     onClick={() => {
       setDemoLoggedIn(false);
       setPreviewFile(null);
@@ -231,6 +232,7 @@ export default function App() {
     Çıkış Yap (Demo)
   </button>
 </div>
+  <div className="sidebar-theme"><ThemeSwitch /></div>
 </aside>
  <main className="content">
  <header className="topbar">

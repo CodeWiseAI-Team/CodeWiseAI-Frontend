@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import LiveApp from '../src/LiveApp';
+import { useBrowserStorage } from './browserStorage';
+
+beforeEach(useBrowserStorage);
 
 const pid = '12345678-0000-4000-8000-123456789abc';
 const project = { projectId: pid, projectName: 'Depom', createdAt: '2026-12-10T08:00:00Z' };
@@ -38,7 +41,7 @@ it('hesabın projelerini yetkili istekle getirir ve çıkışta temizler', async
   expect(JSON.parse(String(login.body))).toEqual({email:'test@example.org',password:'ornek'});
   expect(listPath).toBe('/cw-api/projects');
   expect(new Headers(list.headers).get('Authorization')).toBe('Bearer deneme');
-  expect((localStorage?.length ?? 0) + (sessionStorage?.length ?? 0)).toBe(0);/*expect(localStorage.length + sessionStorage.length).toBe(0);*/
+  expect(localStorage.length + sessionStorage.length).toBe(0);
   fireEvent.click(screen.getByText('Çıkış yap'));
   expect(screen.queryByText('Depom')).toBeNull();
   expect(screen.getByText('Giriş yap')).toBeTruthy();

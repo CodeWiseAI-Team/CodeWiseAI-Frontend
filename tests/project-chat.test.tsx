@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { ask, checkReport, latestComplete, messages, newSession, questionText, readAnswer, sessions } from '../src/api/chat';
+import { ask, checkReport, latestComplete, messages, newSession, readAnswer, sessions } from '../src/api/chat';
 import { SessionExpired } from '../src/api/team';
 import ProjectAnalysis from '../src/ProjectAnalysis';
 import example from '../src/data/analiz-ornegi.json';
@@ -66,12 +66,36 @@ it('proje kimliğiyle oturum açar ve yetkili POST isteğiyle sorar', async () =
   expect(new Headers(send.headers).get('Authorization')).toBe('Bearer test');
 });
 
-it('seçilen metodu dosyası ve satırıyla aktarır', () => {
-  const method = example.methods[0];
-  const prompt = questionText(latest,'Neyi test edeyim?',method);
-  for (const part of [method.file, method.method, 'satır '+method.start_line,latest.analysisId]) {
-    expect(prompt).toContain(part);
-  }
+it('metot kimliğini sorudan ayrı gönderir ve istemcinin ölçümlerini göndermez', async () => {
+  const fetcher = mockApi(new Response('data: Test\n\ndata: [DONE]\n\n',
+    { headers: { 'Content-Type': 'text/event-stream' } }));
+  const method = { ...example.methods[0], file: 'zip_0/Örnek/Sayac.java', ml_risk_score: 82 };
+  const message = 'Neyi test edeyim?';
+  await ask('test', sessionId, message, new AbortController().signal, vi.fn(),
+    { analysisId: latest.analysisId, method });
+  expect(JSON.parse(String(fetcher.mock.calls[0][1].body))).toEqual({
+    sessionId, message, selectedMethod: {
+      analysisId: latest.analysisId, filePath: method.file, methodName: method.method, startLine: method.start_line,
+    },
+  });
+});
+
+it('geçersiz metot satırını genel bir soru olarak göndermez', async () => {
+  const fetcher = mockApi();
+  const method = { ...example.methods[0], start_line: 0 };
+  await expect(ask('test', sessionId, 'Ölçüm?', new AbortController().signal, vi.fn(),
+    { analysisId: latest.analysisId, method })).rejects.toThrow(/başlangıç satırı/);
+  expect(fetcher).not.toHaveBeenCalled();
+});
+
+it('metrikleri ve açıklamayı çok satırlı .NET yanıtında birlikte okur', async () => {
+  const metrics = '**Metot Metrikleri:**\nSelected Method Details\nLines: 22\nCyclomatic Complexity: 11\nML Risk Score: 82/100\n';
+  const firstPart = metrics + '\n\n**Açıklama:**\n';
+  const body = new Response('data: ' + firstPart + '\n\ndata: Örnek öneri.\n\ndata: [DONE]\n\n').body!;
+  const answer = await readAnswer(body, vi.fn());
+  expect(answer).toContain('Cyclomatic Complexity: 11');
+  expect(answer).toContain('ML Risk Score: 82/100');
+  expect(answer).toContain('**Açıklama:**\nÖrnek öneri.');
 });
 
 it('yeni bir rapor tamamlandıysa eski raporla soru göndermeyi durdurur', async () => {

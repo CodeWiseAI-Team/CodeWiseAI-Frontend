@@ -56,12 +56,18 @@ export async function messages(token: string, sessionId: string, signal: AbortSi
   });
 }
 
-export function questionText(analysis: Entry, question: string, method?: Method) {
-  const context = ['Rapor ' + analysis.originalFileName + ' (' + analysis.analysisId + ')'];
-  if (method) {
-    context.push('Metot ' + method.method + ' · ' + method.file + ' · satır ' + method.start_line);
-  }
-  return [...context, question.trim()].join('\n');
+type Selection = { analysisId: string; method: Method };
+
+// API, ölçümleri bu dört alanla kayıtlı rapordan okur.
+function selectedMethod({ analysisId, method }: Selection) {
+  if (!Number.isInteger(method.start_line) || method.start_line < 1 || method.start_line > 2147483647)
+    throw new Error('Metodun başlangıç satırı geçersiz.');
+  return {
+    analysisId: id(analysisId),
+    filePath: field(method.file),
+    methodName: field(method.method),
+    startLine: method.start_line,
+  };
 }
 
 // POST /chat, UTF-8 metni data olaylarıyla yollar. Bir HTTP parçası birden fazla
@@ -78,8 +84,8 @@ export async function readAnswer(stream: ReadableStream<Uint8Array>, update: (va
       buffer = buffer.replace(/\r\n/g, '\n');
       let end = buffer.indexOf('\n\n');
       while (end >= 0) {
-        // Sunucu parçası bir satır sonuyla biterse ayraçtan sonra fazladan LF kalır.
-        const event = buffer.slice(0, end).replace(/^\n+(?=data:|:)/, '');
+        const raw = buffer.slice(0, end);
+        const event = raw.replace(/^\n+(?=data:|:)/, '');
         buffer = buffer.slice(end + 2);
         end = buffer.indexOf('\n\n');
         if (!event || event.startsWith(':')) continue;
@@ -96,6 +102,9 @@ export async function readAnswer(stream: ReadableStream<Uint8Array>, update: (va
           if (!answer.trim()) throw new Error('Asistan boş bir yanıt gönderdi.');
           return answer;
         }
+        // .NET parçasının sonundaki LF, sonraki olayın başına taşınabilir.
+        // Açıklama başlığını devamındaki metinden ayır, [DONE] öncesine ekleme.
+        if (answer && raw.length > event.length) answer += raw.slice(0, raw.length - event.length);
         answer += text;
         update(answer);
       }
@@ -108,8 +117,12 @@ export async function readAnswer(stream: ReadableStream<Uint8Array>, update: (va
 }
 
 export async function ask(token: string, sessionId: string, message: string,
-  signal: AbortSignal, update: (value: string) => void) {
-  const payload = json({ sessionId: id(sessionId), message });
+  signal: AbortSignal, update: (value: string) => void, selection?: Selection) {
+  const payload = json({
+    sessionId: id(sessionId),
+    message,
+    ...(selection ? { selectedMethod: selectedMethod(selection) } : {}),
+  });
   const headers = new Headers(payload.headers);
   headers.set('Accept', 'text/event-stream');
   const response = await teamResponse('/chat', token, { ...payload, headers, signal });

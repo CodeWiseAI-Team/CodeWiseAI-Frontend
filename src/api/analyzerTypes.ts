@@ -11,6 +11,8 @@ export interface AnalyzerMethod {
   complexity_warning: boolean;
   long_method_warning: boolean;
   ml_risk_score?: number | null;
+  ml_probability?: number | null;
+  ml_risk_level?: string | null;
 }
 export interface AnalyzerFile {
   file: string;
@@ -41,6 +43,7 @@ export interface AnalyzerResponse {
 // Tablo canlı rapordan da kaydedilmiş örnekten de aynı alanları kullanır.
 export type TableData = {
   files: Pick<AnalyzerFile, 'file' | 'error'>[];
-  methods: Pick<AnalyzerMethod, 'file' | 'language' | 'method' | 'start_line' | 'end_line' |
-    'cyclomatic_complexity' | 'complexity_warning' | 'long_method_warning' | 'ml_risk_score'>[];
+  methods: (Pick<AnalyzerMethod, 'file' | 'language' | 'method' | 'start_line' | 'end_line' |
+    'cyclomatic_complexity' | 'complexity_warning' | 'long_method_warning' | 'ml_risk_score' |
+    'ml_probability' | 'ml_risk_level'> & { lines?: number })[];
 };
