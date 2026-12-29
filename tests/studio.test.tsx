@@ -76,7 +76,7 @@ it('son raporu otomatik açar, sohbeti genişletip gizlerken iki taslağı da ko
   click('Kod analizi');
   await screen.findByRole('textbox', { name: 'Python kodu' }, { timeout: 4000 });
   click('Örnek kod');
-  click('Asistan');
+  click('Asistanı aç');
   const input = await screen.findByRole('textbox', { name: 'Sorun' }) as HTMLTextAreaElement;
   fireEvent.change(input, { target: { value: 'Ölçüm nedir?' } });
   click('Genişlet');
