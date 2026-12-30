@@ -63,7 +63,8 @@ it('proje kimliğiyle oturum açar ve yetkili POST isteğiyle sorar', async () =
   expect(sendUrl).toBe('/cw-api/chat');
   expect(send.method).toBe('POST');
   expect(JSON.parse(String(send.body))).toEqual({sessionId,message:'Soru'});
-  expect(new Headers(send.headers).get('Authorization')).toBe('Bearer test');
+  expect(new Headers(send.headers).get('X-CodeWise-View')).toBe('test');
+  expect(new Headers(send.headers).has('Authorization')).toBe(false);
 });
 
 it('metot kimliğini sorudan ayrı gönderir ve istemcinin ölçümlerini göndermez', async () => {

@@ -1,5 +1,6 @@
 // React -> aynı adresteki /cw-api -> Zehra'nın .NET API'si.
-// API anahtarı veya parola tarayıcı deposuna yazılmaz.
+// Web sunucusu JWT'yi .NET isteğine ekler. Bileşenlerin token parametresi
+// yalnızca açık ekranın hangi oturuma ait olduğunu gösteren viewId değeridir.
 export class SessionExpired extends Error {}
 
 export function messageOf(error: unknown) {
@@ -31,19 +32,20 @@ export function json(data: object): RequestInit {
 export async function teamResponse(path: string, token?: string, options: RequestInit = {}): Promise<Response> {
   const headers = new Headers(options.headers);
   if (!headers.has('Accept')) headers.set('Accept', 'application/json');
-  if (token) headers.set('Authorization', 'Bearer ' + token);
+  headers.set('X-CodeWise-Web', '1');
+  if (token) headers.set('X-CodeWise-View', token);
 
   let response: Response;
   try {
     response = await fetch('/cw-api' + path, {
-      ...options, headers, cache: 'no-store', redirect: 'error',
+      ...options, headers, credentials: 'same-origin', cache: 'no-store', redirect: 'error',
     });
   } catch (err) {
     if (options.signal?.aborted) throw err;
     throw new Error('Bağlantı kurulamadı. Docker ve .NET servisini kontrol et.');
   }
 
-  if (response.status === 401 && token)
+  if (response.status === 401 && (token || path === '/auth/session'))
     throw new SessionExpired('Oturum geçersiz veya süresi doldu. Yeniden giriş yap.');
   if (!response.ok) {
     const hints: Record<number, string> = {
@@ -75,12 +77,25 @@ export async function request(path: string, token?: string, options: RequestInit
   }
 }
 
+function webSession(value: unknown) {
+  const result = record(value);
+  const remaining = result.remainingMs;
+  if (typeof result.viewId !== 'string' || !result.viewId || typeof result.email !== 'string' ||
+      !Number.isFinite(remaining) || typeof remaining !== 'number' || remaining <= 0 || remaining > 3600000)
+    throw new Error('Oturum açılamadı. E-posta ve şifreni kontrol et.');
+  return { viewId: result.viewId, email: result.email, expiresAt: Date.now() + remaining };
+}
+
 export async function login(email: string, password: string) {
-  const result = record(await request('/auth/login', undefined, json({ email: email.trim(), password })));
-  // Bu serviste yanlış parola için de HTTP 200 dönebilir.
-  if (typeof result.accessToken !== 'string' || !result.accessToken.trim())
-    throw new Error('Giriş açılamadı. E-posta ve şifreni kontrol et.');
-  return { token: result.accessToken.trim(), email: email.trim() };
+  return webSession(await request('/auth/login', undefined, json({ email: email.trim(), password })));
+}
+
+export async function resume(signal: AbortSignal) {
+  return webSession(await request('/auth/session', undefined, { signal }));
+}
+
+export async function logout(viewId: string) {
+  await teamResponse('/auth/logout', viewId, { method: 'POST', signal: AbortSignal.timeout(5000) });
 }
 
 export type Project = { projectId: string; projectName: string; createdAt: string };

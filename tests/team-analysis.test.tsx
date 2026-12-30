@@ -35,7 +35,8 @@ it('ZIP seçili projeye file alanıyla gider ve metin içindeki rapor okunur', a
   expect(options.method).toBe('POST');
   expect((options.body as FormData).get('file')).toBeTruthy();
   expect(new Headers(options.headers).has('Content-Type')).toBe(false);
-  expect(new Headers(options.headers).get('Authorization')).toBe('Bearer test');
+  expect(new Headers(options.headers).get('X-CodeWise-View')).toBe('test');
+  expect(new Headers(options.headers).has('Authorization')).toBe(false);
   expect(result.data?.methods).toHaveLength(3);
 });
 it('uzantı, boş dosya ve boyut kontrolü yapar', () => {

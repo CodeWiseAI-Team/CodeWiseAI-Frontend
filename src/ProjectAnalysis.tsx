@@ -77,6 +77,7 @@ export default function ProjectAnalysis({ token, projectId, onExpired, projectNa
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [chat, setChat] = useState<{ id: string; method?: Method; hidden?: boolean } | null>(null);
+  const [conversationHost, setConversationHost] = useState<HTMLDivElement | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [section, setSection] = useState<Destination>('zip');
   const [scrollTo, setScrollTo] = useState<Destination | null>(null);
@@ -166,26 +167,28 @@ export default function ProjectAnalysis({ token, projectId, onExpired, projectNa
     setScrollTo('chat');
   }
 
-  async function read(entry: Entry, withChat = false) {
+  async function read(entry: Entry, withChat = false, full = false) {
     if (busy) return;
     setSection('report');
     const value = await run('Kayıt açılıyor…', () => detail(token, projectId, entry.analysisId));
     if (withChat && value?.data && latest?.analysisId === value.analysisId) {
       setChat({ id: value.analysisId });
+      setExpanded(full);
       setScrollTo('chat');
     } else setScrollTo('report');
   }
 
-  function navigate(dest: Destination) {
+  function navigate(dest: Destination, full = false) {
     if (busy) return;
     if (dest === 'chat') {
       if (chatMounted && chat) {
+        setExpanded(full);
         setChat({ ...chat, hidden: false });
         setScrollTo('chat');
         return;
       }
-      if (canAsk) askMethod();
-      else if (latest && !result) void read(latest, true);
+      if (canAsk) { setExpanded(full); askMethod(); }
+      else if (latest && !result) void read(latest, true, full);
       return;
     }
     setExpanded(false);
@@ -211,7 +214,8 @@ export default function ProjectAnalysis({ token, projectId, onExpired, projectNa
   };
 
   return <div className="app-shell live studio">
-    <StudioNav selected={expanded && chatOpen ? 'chat' : section} onBack={onBack} onChoose={navigate}
+    <StudioNav selected={expanded && chatOpen ? 'chat' : section} onBack={onBack} onChoose={dest => navigate(dest, true)}
+      conversationRef={expanded && chatOpen ? setConversationHost : undefined}
       rows={rows} busy={!!busy} currentId={result?.analysisId} canChat={canChat} onRead={entry => void read(entry)} />
     <main className="studio-main">
       <header className="studio-bar">
@@ -289,7 +293,7 @@ export default function ProjectAnalysis({ token, projectId, onExpired, projectNa
           <ProjectChat key={latest.analysisId} token={token} projectId={projectId}
             analysis={latest} report={result.data} method={chat.method} onExpired={onExpired} onClose={closeChat}
             expanded={expanded} onExpand={() => { setExpanded(!expanded); setScrollTo('chat'); }}
-            onClearMethod={() => askMethod()} />
+            conversationHost={conversationHost} onSelectMethod={askMethod} />
         </div>}
       </div>
     </main>

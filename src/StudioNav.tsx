@@ -60,9 +60,10 @@ type Props = {
   onRead: (entry: Entry) => void;
   busy: boolean;
   canChat: boolean;
+  conversationRef?: (host: HTMLDivElement | null) => void;
 };
 
-export default function StudioNav({ onBack, onChoose, selected, rows, currentId, onRead, busy, canChat }: Props) {
+export default function StudioNav({ onBack, onChoose, selected, rows, currentId, onRead, busy, canChat, conversationRef }: Props) {
   return <WorkspaceNav>
     <nav aria-label="Proje menüsü">
       {onBack && <button title="Tüm projeler" onClick={onBack}><Icon name="projects" />Tüm projeler</button>}
@@ -76,7 +77,8 @@ export default function StudioNav({ onBack, onChoose, selected, rows, currentId,
           {dest === 'history' && rows && <span className="studio-count">{rows.length}</span>}
         </button>)}
     </nav>
-    {rows && rows.length > 0 && <div className="studio-recent">
+    {conversationRef ? <div className="conversation-slot" ref={conversationRef} />
+      : rows && rows.length > 0 && <div className="studio-recent">
       <span className="studio-kicker">Son analizler</span>
       {rows.slice(0, 5).map(row => <button key={row.analysisId}
         aria-label={row.originalFileName + ' analizini göster ' + row.analysisId.slice(0, 8)}
