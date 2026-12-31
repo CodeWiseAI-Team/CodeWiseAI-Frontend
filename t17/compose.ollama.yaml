@@ -1,0 +1,11 @@
+# Üçüncü Compose dosyası. API, Ollama'ya localhost:11434 üzerinden erişir.
+services:
+  cw-ollama:
+    image: ollama/ollama:latest
+    network_mode: "service:api"
+    environment:
+      OLLAMA_HOST: "127.0.0.1:11434"
+    volumes:
+      - cw_model:/root/.ollama
+volumes:
+  cw_model:
