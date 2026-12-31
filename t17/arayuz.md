@@ -1,9 +1,11 @@
 # Ortak API ile yerel çalışma
 
+Günlük kullanım ve yeni bilgisayarlar için [Docker ve Ollama kılavuzunu](ollama.md) izle. Aşağıdaki komut yalnızca arayüz kodu değiştiğinde gereklidir. Web konteyneri yenilenirse yeniden giriş yapman gerekir.
+
 Üç depo aynı üst klasörde `web`, `api` ve `analiz` adlarıyla durur. Aşağıdaki komutu mevcut T17 kurulumunda, diğer servisler çalışırken `web` dizininde çalıştır. Yalnızca web imajı yenilenir.
 
 ```powershell
-docker compose -p cw-t17-56 --env-file ../yerel.env -f ../api/docker-compose.yml -f ./t17/compose.ek.yaml up -d --no-deps --build cw-web
+docker compose -p cw-t17-56 --env-file ../yerel.env -f ../api/docker-compose.yml -f ./t17/compose.ek.yaml -f ./t17/compose.ollama.yaml up -d --no-deps --build cw-web
 ```
 
 - Docker için [yerel uygulamayı](http://127.0.0.1:8098/) aç. `cw-web` içinde Node.js hem derlenmiş arayüzü sunar hem de `/cw-api/` isteklerini `http://api:8080/` adresine iletir. Önceki Nginx yapılandırması `web.conf` kullanılmaz.
@@ -29,3 +31,7 @@ Bu kurulum tek web süreci içindir. Yalnızca `dist/` klasörünü statik olara
 3. Geçmiş için `GET /projects/{projectId}/analyses`, kayıt için sonuna `/{analysisId}` eklenmiş adres kullanılır. İşlenen kayıt için listeyi yenileyip kaydı aç. Bağlantı koparsa yeniden göndermeden önce kaydı kontrol et.
 4. Dosya ve dil seç, uyarıları filtrele, karmaşıklığa göre sırala. Metotta sayısal `ml_risk_score` (0–100) gelirse model puanı sütunu ve sıralaması da açılır. Değerin bulunmaması sıfır puandan farklıdır.
 5. İki ayrı ZIP yükle. Çıkış yapıp tekrar gir ve önceki kaydın ilk ölçümü gösterdiğini doğrula. Son tamamlanan raporu aç, asistana bir soru sor ve kaydedilen konuşmayı kontrol et.
+
+## Sonraki arayüz çalışması
+
+Chrome'un **Geri** tuşu için planlanan davranış, kullanıcının uygulamada az önce açtığı ekrana dönmesidir. Örneğin proje listesinden bir projeye, ardından rapora geçildiyse ilk tıklama projeye, ikinci tıklama listeye dönmeli. Çıkıştan sonra Geri tuşu korunan içeriği göstermemeli. Bu özellik henüz uygulanmadı.
