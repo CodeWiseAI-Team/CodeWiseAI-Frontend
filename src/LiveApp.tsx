@@ -240,7 +240,7 @@ function ProjectList({ email, token, onExpired, onOpen, initial }: Access & {
 }
 
 export default function LiveApp() {
-  const { state, start, finish, open, retry, cancel } = useLiveSession();
+  const { state, start, finish, open, navigate, retry, cancel } = useLiveSession();
   if (state.kind === 'out') return <SignIn notice={state.notice} onLogin={start} />;
   if (state.kind !== 'in') return <main className="live-auth">
     <section className="panel live-stack" aria-label="Oturum">
@@ -255,6 +255,6 @@ export default function LiveApp() {
   const { session, selected, initial } = state;
   if (selected) return <ProjectAnalysis key={selected.projectId} projectId={selected.projectId}
     projectName={selected.projectName || 'İsimsiz proje'} token={session.viewId}
-    onExpired={finish} onBack={() => open(null)} />;
+    page={state.page} onNavigate={navigate} onExpired={finish} onBack={() => open(null)} />;
   return <ProjectList email={session.email} token={session.viewId} initial={initial} onExpired={finish} onOpen={open} />;
 }
