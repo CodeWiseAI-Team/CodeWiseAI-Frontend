@@ -21,12 +21,14 @@ type Props = {
   onClose: () => void;
   expanded: boolean;
   onExpand: () => void;
+  showList: boolean;
+  onList: (visible: boolean) => void;
   conversationHost: HTMLDivElement | null;
   onSelectMethod: (method?: Method) => void;
 };
 
 export default function ProjectChat({ token, projectId, analysis, report, method, onExpired, onClose,
-  expanded, onExpand, conversationHost, onSelectMethod }: Props) {
+  expanded, onExpand, showList, onList, conversationHost, onSelectMethod }: Props) {
   const input = useRef<HTMLTextAreaElement>(null);
   const transcript = useRef<HTMLDivElement>(null);
   const active = useRef<AbortController | null>(null);
@@ -39,7 +41,6 @@ export default function ProjectChat({ token, projectId, analysis, report, method
   const [reply, setReply] = useState('');
   const [status, setStatus] = useState('Oturumlar alınıyor…');
   const [warning, setWarning] = useState('');
-  const [showList, setShowList] = useState(false);
   const [revision, setRevision] = useState(0);
   const [listFailed, setListFailed] = useState(false);
   const [away, setAway] = useState(false);
@@ -88,8 +89,6 @@ export default function ProjectChat({ token, projectId, analysis, report, method
     };
   }, [token, projectId, onExpired, revision]);
 
-  useEffect(() => { setShowList(false); }, [expanded, method]);
-
   function refreshList() {
     if (active.current) return;
     setStatus('Sohbetler yükleniyor…');
@@ -129,7 +128,7 @@ export default function ProjectChat({ token, projectId, analysis, report, method
 
   function selectSession(next: string) {
     if (busy) return;
-    setShowList(false);
+    if (showList) onList(false);
     if (!next && !sessionId) {
       requestAnimationFrame(() => input.current?.focus({ preventScroll: true }));
       return;
@@ -211,14 +210,16 @@ export default function ProjectChat({ token, projectId, analysis, report, method
 
   return <aside className="project-chat" aria-label="Proje asistanı">
     {showList ? <ChatHistory {...historyProps} onReturn={() => {
-      setShowList(false);
+      onList(false);
       requestAnimationFrame(() => returnButton.current?.focus());
     }} /> : docked && createPortal(<ChatHistory {...historyProps} />, conversationHost)}
     <div className="chat-layout" hidden={showList}>
       <header>
         <div className="chat-bar">
           <button type="button" className="chat-icon chat-open-list" ref={returnButton} disabled={busy}
-            title="Sohbetler" aria-label="Sohbetler" onClick={() => setShowList(true)}><Icon name="history" /></button>
+            title="Sohbetler" aria-label="Sohbetler" onClick={() => onList(true)}>
+            <Icon name="history" /><span>Sohbetler</span>
+          </button>
           <h2 title={activeTitle}>{activeTitle}</h2>
           <div className="chat-controls">
             <button type="button" className="chat-icon chat-new" aria-label="Yeni sohbet" title="Yeni sohbet"

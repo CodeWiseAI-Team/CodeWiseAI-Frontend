@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { detail, history, upload } from './api/analysis';
+import { detail, history as analyses, upload } from './api/analysis';
 import ZipUpload from './ZipUpload';
 import type { Entry, Result } from './api/analysis';
 import { SessionExpired, messageOf } from './api/team';
@@ -9,6 +9,7 @@ import { latestComplete } from './api/chat';
 import AnalizOlcumTablosu from './AnalizOlcumTablosu';
 import './analysis-input.css';
 import StudioNav, { Icon, type Destination } from './StudioNav';
+import { currentVisit, firstPage, type WorkspacePage } from './workspaceHistory';
 
 const PythonEditor = lazy(() => import('./PythonEditor').catch(() => ({
   default: () => <p className="error" role="alert">Editör yüklenemedi. Sayfayı yenile veya ZIP yükle.</p>,
@@ -17,6 +18,7 @@ const PythonEditor = lazy(() => import('./PythonEditor').catch(() => ({
 type Props = {
   projectId: string; token: string; onExpired: (reason: string) => void;
   projectName?: string; onBack?: () => void;
+  page?: WorkspacePage; onNavigate?: (next: WorkspacePage, replace?: boolean) => void;
 };
 
 function statusText(status: string) {
@@ -68,33 +70,61 @@ function Report({ value, onAsk }: { value: Result; onAsk?: (method?: Method) => 
   </>;
 }
 
-export default function ProjectAnalysis({ token, projectId, onExpired, projectName = 'Proje', onBack }: Props) {
+export default function ProjectAnalysis({ token, projectId, onExpired, projectName = 'Proje', onBack,
+  page: controlled, onNavigate }: Props) {
+  const [standalone, setStandalone] = useState(firstPage);
+  const page = controlled ?? standalone;
+  const { source: mode, section, analysisId, panel } = page;
+  const expanded = panel === 'full';
+  const current = useRef(page);
+  current.current = page;
+  function move(change: Partial<WorkspacePage>, replace = false) {
+    const next = { ...page, list: false, ...change };
+    if (onNavigate) onNavigate(next, replace);
+    else setStandalone(next);
+  }
+
   const [rows, setRows] = useState<Entry[] | null>(null);
   const [version, setVersion] = useState(0);
   const [listError, setListError] = useState('');
-  const [mode, setMode] = useState<'zip' | 'code'>('zip');
-  const [editorOpened, setEditorOpened] = useState(false);
-  const [busy, setBusy] = useState('');
+  const [editorOpened, setEditorOpened] = useState(mode === 'code');
+  const [sending, setSending] = useState('');
+  const [reading, setReading] = useState(false);
   const [error, setError] = useState('');
-  const [chat, setChat] = useState<{ id: string; method?: Method; hidden?: boolean } | null>(null);
+  const [readError, setReadError] = useState('');
+  const [chat, setChat] = useState<{ id: string; method?: Method } | null>(null);
   const [conversationHost, setConversationHost] = useState<HTMLDivElement | null>(null);
-  const [expanded, setExpanded] = useState(false);
-  const [section, setSection] = useState<Destination>('zip');
-  const [scrollTo, setScrollTo] = useState<Destination | null>(null);
+  const [cached, setCached] = useState<Result | null>(null);
+  const [revision, setRevision] = useState(0);
+  const busy = sending || (reading ? 'Kayıt açılıyor…' : '');
+  const result = cached?.analysisId === analysisId ? cached : null;
+  const latest = latestComplete(rows ?? []);
+  const canAsk = !!(latest && result?.data && result.analysisId === latest.analysisId);
+  const chatOpen = canAsk && panel !== 'off';
+  const chatMounted = !!(latest && cached?.analysisId === latest.analysisId && cached.data
+    && (chatOpen || chat?.id === latest.analysisId));
   const report = useRef<HTMLDivElement>(null);
   const past = useRef<HTMLElement>(null);
   const source = useRef<HTMLElement>(null);
   const assistant = useRef<HTMLDivElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
+  const previousPage = useRef<WorkspacePage | null>(null);
 
   useEffect(() => {
-    if (!scrollTo) return;
-    const ref = scrollTo === 'chat' ? assistant : scrollTo === 'history' ? past : scrollTo === 'report' ? report : source;
+    if (mode === 'code') setEditorOpened(true);
+    if (chatOpen && latest && chat?.id !== latest.analysisId) setChat({ id: latest.analysisId });
+  }, [mode, chatOpen, latest, chat?.id]);
+
+  useEffect(() => {
+    const previous = previousPage.current;
+    previousPage.current = page;
+    if (chatOpen && page.list) return;
+    const toChat = chatOpen && (expanded || previous?.panel !== panel || previous.section === section);
+    const ref = toChat ? assistant : section === 'history' ? past : section === 'report' ? report : source;
     ref.current?.scrollIntoView?.({ block: 'start' });
-    if (scrollTo === 'chat') ref.current?.querySelector('textarea')?.focus({ preventScroll: true });
-    setScrollTo(null);
-  }, [scrollTo]);
-  const [result, setResult] = useState<Result | null>(null);
+    if (toChat) assistant.current?.querySelector('textarea')?.focus({ preventScroll: true });
+  }, [page, panel, expanded, section, result, chatOpen, chat?.method]);
+
   const mounted = useRef(false);
 
   useEffect(() => {
@@ -107,7 +137,7 @@ export default function ProjectAnalysis({ token, projectId, onExpired, projectNa
     const signal = controller.signal;
     setListError('');
     setRows(null);
-    history(token, projectId, signal).then(items => {
+    analyses(token, projectId, signal).then(items => {
       if (!signal.aborted) setRows(items);
     }).catch(err => {
       if (signal.aborted) return;
@@ -117,106 +147,110 @@ export default function ProjectAnalysis({ token, projectId, onExpired, projectNa
     return () => controller.abort();
   }, [token, projectId, version, onExpired]);
 
-  async function run(label: string, action: () => Promise<Result>, sending = false) {
+  // Geri / İleri yalnız kaydı okur. Geç biten bir istek farklı bir ekranı değiştiremez.
+  useEffect(() => {
+    setReading(false);
+    setReadError('');
+    if (!analysisId || !rows || result || sending) return;
+    if (!rows.some(entry => entry.analysisId === analysisId)) {
+      setReadError('Kayıt artık bu projenin geçmişinde bulunmuyor.');
+      return;
+    }
+    const controller = new AbortController();
+    const { signal } = controller;
+    setError('');
+    setReading(true);
+    detail(token, projectId, analysisId, signal).then(value => {
+      if (!signal.aborted) setCached(value);
+    }).catch(err => {
+      if (signal.aborted) return;
+      if (err instanceof SessionExpired) onExpired(err.message);
+      else setReadError(messageOf(err));
+    }).finally(() => { if (!signal.aborted) setReading(false); });
+    return () => controller.abort();
+  }, [analysisId, token, projectId, result, rows, revision, onExpired, sending]);
+
+  async function send(archive: File) {
     if (busy) return;
-    setBusy(label);
+    setSending(archive.name + ' gönderiliyor. Analiz sonucu bekleniyor…');
     setChat(null);
-    setExpanded(false);
-    setResult(null);
+    setCached(null);
     setError('');
     try {
-      const value = await action();
-      if (!mounted.current) return;
-      setResult(value);
+      const value = await upload(token, projectId, archive);
+      if (!mounted.current || current.current !== page) return;
+      setCached(value);
+      move({ section: 'report', analysisId: value.analysisId, panel: 'off' });
       return value;
     } catch (err) {
       if (!mounted.current) return;
-      if (err instanceof SessionExpired) onExpired(err.message);
-      else setError(messageOf(err) + (sending ? ' Tekrar göndermeden önce analiz geçmişini kontrol et.' : ''));
+      if (err instanceof SessionExpired) { onExpired(err.message); return; }
+      if (current.current !== page) return;
+      setError(messageOf(err) + ' Tekrar göndermeden önce analiz geçmişini kontrol et.');
+      move({ section: mode, analysisId: null, panel: 'off' }, true);
     } finally {
       if (mounted.current) {
-        setBusy('');
-        // İstek başarısız olsa bile API bir Failed kaydı saklamış olabilir.
-        if (sending) setVersion(n => n + 1);
+        setSending('');
+        setVersion(n => n + 1);
       }
     }
   }
 
-  function send(archive: File) {
-    return run(archive.name + ' gönderiliyor. Analiz sonucu bekleniyor…',
-      () => upload(token, projectId, archive), true);
-  }
-
   function changeMode(next: 'code' | 'zip') {
     if (busy) return;
-    setSection(next);
-    if (next === 'code') setEditorOpened(true);
-    setMode(next);
     setError('');
+    move({ section: next, source: next, panel: expanded ? 'off' : panel });
   }
-
-  const latest = latestComplete(rows ?? []);
-  const canAsk = latest && result?.data && result.analysisId === latest.analysisId;
-
-  const chatMounted = !!(latest && canAsk && chat?.id === latest.analysisId);
-  const chatOpen = chatMounted && !chat?.hidden;
 
   function askMethod(method?: Method) {
     if (!latest || !canAsk) return;
     setChat({ id: latest.analysisId, method });
-    setScrollTo('chat');
+    move({ panel: 'side' });
   }
 
-  async function read(entry: Entry, withChat = false, full = false) {
+  function read(entry: Entry, open: WorkspacePage['panel'] = 'off') {
     if (busy) return;
-    setSection('report');
-    const value = await run('Kayıt açılıyor…', () => detail(token, projectId, entry.analysisId));
-    if (withChat && value?.data && latest?.analysisId === value.analysisId) {
-      setChat({ id: value.analysisId });
-      setExpanded(full);
-      setScrollTo('chat');
-    } else setScrollTo('report');
+    setError('');
+    if (entry.analysisId === analysisId && !result) setRevision(n => n + 1);
+    if (result && result.analysisId === entry.analysisId && !result.data) setCached(null);
+    if (chat && chat.id !== entry.analysisId) setChat(null);
+    move({ section: 'report', analysisId: entry.analysisId, panel: open });
   }
 
   function navigate(dest: Destination, full = false) {
     if (busy) return;
     if (dest === 'chat') {
-      if (chatMounted && chat) {
-        setExpanded(full);
-        setChat({ ...chat, hidden: false });
-        setScrollTo('chat');
-        return;
-      }
-      if (canAsk) { setExpanded(full); askMethod(); }
-      else if (latest && !result) void read(latest, true, full);
+      const next = full ? 'full' : 'side';
+      if (canAsk) move({ panel: next });
+      else if (latest && !result) read(latest, next);
       return;
     }
-    setExpanded(false);
     if (dest === 'report' && !result) {
-      if (latest) { void read(latest); return; }
+      if (latest) return read(latest);
       dest = 'history';
     }
-    if (dest === 'zip' || dest === 'code') changeMode(dest);
-    setSection(dest);
-    setScrollTo(dest);
+    if (dest === 'code' || dest === 'zip') return changeMode(dest);
+    move({ section: dest, panel: 'off' });
   }
 
   const canChat = Boolean(latest && (!result || canAsk));
-  const toggleChat = () => {
-    if (!chatOpen || !chat) { navigate('chat'); return; }
-    setChat({ ...chat, hidden: true });
-    setExpanded(false);
-  };
+  const toggleChat = () => chatOpen ? move({ panel: 'off' }) : navigate('chat');
   const closeChat = () => {
     setChat(null);
-    setExpanded(false);
+    move({ panel: 'off' });
     toggle.current?.focus({ preventScroll: true });
   };
+  function toggleList(open: boolean) {
+    // Listeyi kapatırken aynı sohbete ait ikinci bir geçmiş kaydı ekleme.
+    if (!open && onNavigate && currentVisit()?.page.list && window.history.length > 1) {
+      window.history.back();
+    } else move({ list: open });
+  }
 
   return <div className="app-shell live studio">
     <StudioNav selected={expanded && chatOpen ? 'chat' : section} onBack={onBack} onChoose={dest => navigate(dest, true)}
       conversationRef={expanded && chatOpen ? setConversationHost : undefined}
-      rows={rows} busy={!!busy} currentId={result?.analysisId} canChat={canChat} onRead={entry => void read(entry)} />
+      rows={rows} busy={!!busy} currentId={result?.analysisId} canChat={canChat} onRead={entry => read(entry)} />
     <main className="studio-main">
       <header className="studio-bar">
         <h1>{projectName}</h1>
@@ -265,8 +299,8 @@ export default function ProjectAnalysis({ token, projectId, onExpired, projectNa
           </section>
           <div className="live-stack studio-report" ref={report}>
             {busy && <p className="notice" role="status">{busy}</p>}
-            {error && <div role="alert" className="analysis-issue">
-              <strong>İşlem tamamlanamadı</strong><span>{error}</span>
+            {(error || readError) && <div role="alert" className="analysis-issue">
+              <strong>İşlem tamamlanamadı</strong><span>{readError || error}</span>
             </div>}
             {result && <Report key={result.analysisId} value={result} onAsk={canAsk ? askMethod : undefined} />}
           </div>
@@ -274,7 +308,7 @@ export default function ProjectAnalysis({ token, projectId, onExpired, projectNa
             <div className="live-between">
               <h2>Analiz geçmişi</h2>
               <button className="ghost" disabled={!!busy || (!rows && !listError)}
-                onClick={() => { setChat(null); setExpanded(false); setVersion(n => n + 1); }}>Geçmişi yenile</button>
+                onClick={() => { setChat(null); move({ panel: 'off' }, true); setVersion(n => n + 1); }}>Geçmişi yenile</button>
             </div>
             {listError && <p role="alert" className="error">Geçmiş alınamadı. {listError}</p>}
             {!rows && !listError && <p>Geçmiş yükleniyor…</p>}
@@ -285,15 +319,16 @@ export default function ProjectAnalysis({ token, projectId, onExpired, projectNa
                 <p className="muted">{new Date(r.createdAt).toLocaleString('tr-TR')} · {r.analysisId.slice(0, 8)}</p></div>
               <button className="ghost" disabled={!!busy}
                 aria-label={r.originalFileName + ' ' + r.analysisId.slice(0, 8) + ' kaydını aç'}
-                onClick={() => void read(r)}>Kaydı aç</button>
+                onClick={() => read(r)}>Kaydı aç</button>
             </article>)}
           </section>
         </div>
-        {latest && chat && chatMounted && result?.data && <div className="studio-assistant" ref={assistant} hidden={!chatOpen}>
+        {latest && chatMounted && cached?.data && <div className="studio-assistant" ref={assistant} hidden={!chatOpen}>
           <ProjectChat key={latest.analysisId} token={token} projectId={projectId}
-            analysis={latest} report={result.data} method={chat.method} onExpired={onExpired} onClose={closeChat}
-            expanded={expanded} onExpand={() => { setExpanded(!expanded); setScrollTo('chat'); }}
-            conversationHost={conversationHost} onSelectMethod={askMethod} />
+            analysis={latest} report={cached.data} method={chat?.id === latest.analysisId ? chat.method : undefined} onExpired={onExpired} onClose={closeChat}
+            expanded={expanded} onExpand={() => move({ panel: expanded ? 'side' : 'full' })}
+            showList={page.list} onList={toggleList}
+            conversationHost={conversationHost} onSelectMethod={method => setChat({ id: latest.analysisId, method })} />
         </div>}
       </div>
     </main>

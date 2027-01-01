@@ -126,8 +126,8 @@ export async function history(token: string, projectId: string, signal?: AbortSi
   });
 }
 
-export async function detail(token: string, projectId: string, analysisId: string): Promise<Result> {
-  const row = record(await request(path(projectId) + '/analyses/' + id(analysisId), token));
+export async function detail(token: string, projectId: string, analysisId: string, signal?: AbortSignal): Promise<Result> {
+  const row = record(await request(path(projectId) + '/analyses/' + id(analysisId), token, { signal }));
   if (id(row.projectId) !== id(projectId) || id(row.analysisId) !== id(analysisId))
     throw new Error('Dönen rapor seçilen kayda ait değil.');
   return result(id(row.analysisId), field(row.originalFileName), field(row.status), row.analysisResult);

@@ -32,6 +32,17 @@ Bu kurulum tek web süreci içindir. Yalnızca `dist/` klasörünü statik olara
 4. Dosya ve dil seç, uyarıları filtrele, karmaşıklığa göre sırala. Metotta sayısal `ml_risk_score` (0–100) gelirse model puanı sütunu ve sıralaması da açılır. Değerin bulunmaması sıfır puandan farklıdır.
 5. İki ayrı ZIP yükle. Çıkış yapıp tekrar gir ve önceki kaydın ilk ölçümü gösterdiğini doğrula. Son tamamlanan raporu aç, asistana bir soru sor ve kaydedilen konuşmayı kontrol et.
 
-## Sonraki arayüz çalışması
+## Proje sohbetlerine ulaşma
 
-Chrome'un **Geri** tuşu için planlanan davranış, kullanıcının uygulamada az önce açtığı ekrana dönmesidir. Örneğin proje listesinden bir projeye, ardından rapora geçildiyse ilk tıklama projeye, ikinci tıklama listeye dönmeli. Çıkıştan sonra Geri tuşu korunan içeriği göstermemeli. Bu özellik henüz uygulanmadı.
+1. Önceden sohbet ettiğin bir projede son tamamlanan raporu aç. **Asistanı aç** ile sağ paneli açıp geçmiş simgesinden bir sohbet seç. Bir taslak yaz ve **Genişlet** düğmesine bas.
+2. Geniş görünümün üstündeki **Sohbetler** düğmesiyle başka bir sohbeti aç. İlkine döndüğünde kendi taslağı görünmeli. Sol menüyü daraltıp tekrar dene. **Sohbete dön** veya Esc, listeyi kapatır.
+3. Sol menüden **Asistan** seçeneğini aç. Aynı projenin konuşmalarını **Sohbetler** üzerinden açabilmelisin. Başka bir projeye geçince önceki projenin sohbetleri listelenmemeli.
+
+## Chrome'da Geri ve İleri
+
+1. Projelerim ekranında **Analizleri aç** düğmesine bas. Tamamlanmış bir analiz varsa **Risk raporu** seçeneğine tıkla. Chrome'da ilk **Geri** projeye, ikincisi proje listesine döner. İki defa **İleri** ile aynı rapora ulaş.
+2. **Geçmiş** üzerinden iki farklı kayıt aç. **Geri** ve **İleri** ile rapor kimliklerini kontrol et. Gezinme sırasında yeni bir analiz veya mesaj gönderilmez.
+3. Geniş asistanda **Sohbetler** listesini aç. **Geri** ile yazışmaya dön. F5 ile sayfayı yenilediğinde oturum geçerliyse proje ve erişilebilir rapor yeniden açılır. Gerekiyorsa kayıtlı sohbetini listeden tekrar seç.
+4. Çıkış yap, ardından **Geri** ve F5'i dene. Önceki proje ve sohbetler açılmamalı.
+
+Tarayıcı geçmişi, açık bölümü ve proje ile rapor kimliklerini girişe özgü bir değerle eşleştirir. Mesajlar, kod taslakları ve giriş bilgileri geçmişe yazılmaz. Taslaklar yalnızca açık çalışma alanının belleğinde kalır.
